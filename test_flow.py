@@ -624,6 +624,13 @@ def main():
     r = client.get("/")
     check("home has NO screen ads (Monetag tag removed)", b"quge5.com/88/tag.min.js" not in r.data
           and b'data-zone="323766"' not in r.data)
+    r = client.get("/ads")
+    check("ads page carries in-card Adsterra banner, no demo placeholder",
+          r.status_code == 200
+          and b"ced1e5b3b63f25cd8fea10e1318f73cc" in r.data
+          and b"bauval.org/22/ced1e5b3b63f25cd8fea10e1318f73cc" in r.data
+          and b"Video Ad (Demo)" not in r.data
+          and b"demo-badge" not in r.data)
 
     print("== 18. Ad tokens: replay, cross-user and early complete all fail ==")
     client.get("/logout")
