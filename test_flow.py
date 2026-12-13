@@ -616,6 +616,11 @@ def main():
     check("home uses simplified logo mark", b"logo-mark.webp" in r.data)
     r = client.get("/favicon.ico")
     check("favicon.ico serves the mark", r.status_code == 200)
+    r = client.get("/sw.js")
+    check("sw.js serves Monetag file at root", r.status_code == 200
+          and b"zoneId" in r.data and b"importScripts" in r.data
+          and r.data == open(os.path.join(
+              os.path.dirname(os.path.abspath(__file__)), "sw.js"), "rb").read())
 
     print("== 18. Ad tokens: replay, cross-user and early complete all fail ==")
     client.get("/logout")

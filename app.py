@@ -700,6 +700,17 @@ def favicon():
     )
 
 
+@app.route("/sw.js")
+def monetag_service_worker():
+    # Monetag site verification + Multitag service worker: the file Monetag
+    # issued for this site must be served unchanged at the site root.
+    # (Never edit sw.js; it belongs to the Monetag publisher account.)
+    return send_file(
+        os.path.join(BASE_DIR, "sw.js"),
+        mimetype="application/javascript",
+    )
+
+
 @app.route("/language")
 @login_required
 def language():
