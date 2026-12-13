@@ -226,6 +226,22 @@ def init_db():
         );
         CREATE INDEX IF NOT EXISTS idx_ad_tokens_user
             ON ad_tokens(user_id);
+        -- Skipped ads: a user pressed Skip instead of watching to the end.
+        CREATE TABLE IF NOT EXISTS ad_skips (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            slot TEXT NOT NULL,
+            skipped_at TEXT NOT NULL
+        );
+        -- Founder ad revenue: money the ad network actually paid us
+        -- (Monetag/Adsterra later; $0 until a real network is connected).
+        -- Profit = total revenue - total paid out to users.
+        CREATE TABLE IF NOT EXISTS revenue (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            amount_units INTEGER NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            recorded_at TEXT NOT NULL
+        );
         CREATE INDEX IF NOT EXISTS idx_ad_views_user_day
             ON ad_views(user_id, viewed_at);
         CREATE INDEX IF NOT EXISTS idx_users_referred_by
@@ -401,6 +417,18 @@ def ad_views_today(user_id):
 def total_ad_views():
     row = get_db().execute("SELECT COUNT(*) AS c FROM ad_views").fetchone()
     return int(row["c"])
+
+
+def mask_contact(contact):
+    """Mask a payout contact for the analytics page: first 3 + **** + last 2
+    (emails: first 2 + ****@domain). The full contact stays on /admin."""
+    contact = (contact or "").strip()
+    if "@" in contact:
+        local, domain = contact.split("@", 1)
+        return f"{local[:2]}****@{domain}"
+    if len(contact) > 5:
+        return f"{contact[:3]}****{contact[-2:]}"
+    return "****"
 
 
 # ---------------------------------------------------------------- auth helpers
@@ -850,6 +878,23 @@ def ads_complete():
     )
 
 
+@app.route("/ads/skip", methods=["POST"])
+@login_required
+def ads_skip():
+    user = current_user()
+    data = request.get_json(silent=True) or {}
+    slot = data.get("slot", "")
+    if slot not in {a["slot"] for a in DEMO_ADS}:
+        return jsonify({"ok": False, "error": translate("err_ad_slot")}), 400
+    db = get_db()
+    db.execute(
+        "INSERT INTO ad_skips (user_id, slot, skipped_at) VALUES (?, ?, ?)",
+        (user["id"], slot, utcnow_iso()),
+    )
+    db.commit()
+    return jsonify({"ok": True})
+
+
 # ---------------------------------------------------------------- referrals
 @app.route("/referrals")
 @login_required
@@ -1119,7 +1164,150 @@ def admin_payout_action(payout_id, action):
         (action, paid_at, payout_id),
     )
     db.commit()
+    nxt = request.form.get("next") or ""
+    if nxt.startswith("/"):
+        return redirect(nxt)
     return redirect(url_for("admin"))
+
+
+@app.route("/admin/analytics")
+@admin_required
+def admin_analytics():
+    """Founder analytics, one page: ads watched vs skipped, money in
+    (ad-network revenue, entered by hand until a real network is live),
+    money out (payouts paid), profit, and pending payouts to send."""
+    db = get_db()
+    today = today_utc()
+    week_ago = (datetime.now(timezone.utc) - timedelta(days=7)).date().isoformat()
+    total_views = total_ad_views()
+    total_skips = db.execute("SELECT COUNT(*) AS c FROM ad_skips").fetchone()["c"]
+    total = total_views + total_skips
+    skip_rate = round(100 * total_skips / total, 1) if total else 0.0
+    total_paid = db.execute(
+        "SELECT COALESCE(SUM(amount_units), 0) AS s FROM payouts WHERE status = 'paid'"
+    ).fetchone()["s"]
+    pending = db.execute(
+        "SELECT COALESCE(SUM(amount_units), 0) AS s, COUNT(*) AS c "
+        "FROM payouts WHERE status = 'pending'"
+    ).fetchone()
+    revenue_total = db.execute(
+        "SELECT COALESCE(SUM(amount_units), 0) AS s FROM revenue"
+    ).fetchone()["s"]
+    # Total user balances = money the site owes users (liability).
+    users = db.execute(
+        """SELECT u.id, u.username,
+                  (SELECT COUNT(*) FROM ad_views a WHERE a.user_id = u.id) AS ads_watched,
+                  (SELECT COUNT(*) FROM ad_skips s WHERE s.user_id = u.id) AS skips,
+                  (SELECT COALESCE(SUM(ads_used), 0) FROM payouts p
+                    WHERE p.user_id = u.id AND p.status != 'rejected') AS ads_spent,
+                  (SELECT COALESCE(SUM(units), 0) FROM bonuses b
+                    WHERE b.user_id = u.id) AS bonus_earned,
+                  (SELECT COALESCE(SUM(amount_units - ads_used * ?), 0) FROM payouts p2
+                    WHERE p2.user_id = u.id AND p2.status != 'rejected') AS bonus_spent
+           FROM users u""",
+        (UNITS_PER_AD,),
+    ).fetchall()
+    users = [
+        dict(
+            u,
+            balance_units=(
+                (u["ads_watched"] - u["ads_spent"]) * UNITS_PER_AD
+                + (u["bonus_earned"] - u["bonus_spent"])
+            ),
+        )
+        for u in users
+    ]
+    liability = sum(u["balance_units"] for u in users)
+    top_users = sorted(users, key=lambda u: u["ads_watched"], reverse=True)[:10]
+    # Last 7 days: views, skips, signups per day.
+    days = [
+        (datetime.now(timezone.utc) - timedelta(days=i)).date().isoformat()
+        for i in range(6, -1, -1)
+    ]
+    daily = []
+    for d in days:
+        views = db.execute(
+            "SELECT COUNT(*) AS c FROM ad_views WHERE substr(viewed_at, 1, 10) = ?",
+            (d,),
+        ).fetchone()["c"]
+        skips = db.execute(
+            "SELECT COUNT(*) AS c FROM ad_skips WHERE substr(skipped_at, 1, 10) = ?",
+            (d,),
+        ).fetchone()["c"]
+        signups = db.execute(
+            "SELECT COUNT(*) AS c FROM users WHERE substr(created_at, 1, 10) = ?",
+            (d,),
+        ).fetchone()["c"]
+        daily.append({"date": d, "views": views, "skips": skips, "signups": signups})
+    pending_payouts = db.execute(
+        """SELECT p.*, u.username FROM payouts p
+           JOIN users u ON u.id = p.user_id
+           WHERE p.status = 'pending' ORDER BY p.created_at ASC"""
+    ).fetchall()
+    pending_payouts = [
+        dict(p, contact_masked=mask_contact(p["contact"])) for p in pending_payouts
+    ]
+    revenue_rows = db.execute(
+        "SELECT * FROM revenue ORDER BY recorded_at DESC LIMIT 10"
+    ).fetchall()
+    stats = {
+        "total_users": len(users),
+        "total_views": total_views,
+        "total_skips": total_skips,
+        "skip_rate": skip_rate,
+        "views_today": db.execute(
+            "SELECT COUNT(*) AS c FROM ad_views WHERE substr(viewed_at, 1, 10) = ?",
+            (today,),
+        ).fetchone()["c"],
+        "skips_today": db.execute(
+            "SELECT COUNT(*) AS c FROM ad_skips WHERE substr(skipped_at, 1, 10) = ?",
+            (today,),
+        ).fetchone()["c"],
+        "signups_7d": db.execute(
+            "SELECT COUNT(*) AS c FROM users WHERE substr(created_at, 1, 10) >= ?",
+            (week_ago,),
+        ).fetchone()["c"],
+        "total_paid_units": total_paid,
+        "pending_units": pending["s"],
+        "pending_count": pending["c"],
+        "revenue_units": revenue_total,
+        "profit_units": revenue_total - total_paid,
+        "liability_units": liability,
+    }
+    return render_template(
+        "admin_analytics.html",
+        user=current_user(),
+        stats=stats,
+        daily=daily,
+        top_users=top_users,
+        pending_payouts=pending_payouts,
+        revenue_rows=revenue_rows,
+        methods=PAYOUT_METHODS,
+    )
+
+
+@app.route("/admin/revenue", methods=["POST"])
+@admin_required
+def admin_revenue():
+    """Record ad-network revenue by hand (dollars). Until a real network
+    (Monetag/Adsterra) is connected, revenue is $0 and profit is negative."""
+    try:
+        amount = float(request.form.get("amount") or 0)
+    except ValueError:
+        return redirect(url_for("admin_analytics"))
+    if amount <= 0:
+        return redirect(url_for("admin_analytics"))
+    db = get_db()
+    db.execute(
+        "INSERT INTO revenue (amount_units, note, recorded_at) VALUES (?, ?, ?)",
+        (
+            int(round(amount * 10000)),
+            (request.form.get("note") or "")[:200],
+            utcnow_iso(),
+        ),
+    )
+    db.commit()
+    return redirect(url_for("admin_analytics"))
 
 
 @app.route("/admin/change-password", methods=["POST"])

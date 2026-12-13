@@ -828,6 +828,50 @@ def main():
     con.close()
     check("only one new payout row created", after - before == 1, f"{before} -> {after}")
 
+    print("== 25. Admin analytics: skips, revenue, profit, payout actions ==")
+    register(client, "skipper", "skipper@test.com")
+    r = client.get("/ads")
+    check("ads page shows Skip button", b"Skip Ad" in r.data)
+    r = client.post("/ads/skip", json={"slot": "demo-1"})
+    check("skip accepted", r.status_code == 200 and r.get_json()["ok"])
+    r = client.post("/ads/skip", json={"slot": "bad-slot"})
+    check("skip bad slot rejected", r.status_code == 400)
+    con = db()
+    skips = con.execute("SELECT COUNT(*) c FROM ad_skips").fetchone()["c"]
+    con.close()
+    check("one skip recorded", skips == 1, f"skips={skips}")
+    r = client.get("/admin/analytics")
+    check("non-admin analytics -> 403", r.status_code == 403)
+    login(client, "admin", ADMIN_PASS)
+    r = client.get("/admin/analytics")
+    check("admin analytics 200", r.status_code == 200)
+    check("analytics shows skip stat", b"Ads Skip Kiye" in r.data)
+    check("analytics shows profit", b"Profit" in r.data)
+    check("analytics shows pending payouts", "Pending payouts".encode() in r.data)
+    check("analytics masks payout contact", b"030****67" in r.data)
+    check("analytics hides full contact", b"03001234567" not in r.data)
+    r = client.post(
+        "/admin/revenue",
+        data={"amount": "10", "note": "test network"},
+        follow_redirects=True,
+    )
+    check("revenue recorded", r.status_code == 200 and b"$10.00" in r.data)
+    con = db()
+    pid = con.execute(
+        "SELECT id FROM payouts WHERE status = 'pending' ORDER BY id LIMIT 1"
+    ).fetchone()["id"]
+    con.close()
+    r = client.post(
+        f"/admin/payout/{pid}/paid",
+        data={"next": "/admin/analytics"},
+        follow_redirects=False,
+    )
+    check(
+        "payout action from analytics returns there",
+        r.status_code == 302 and r.headers["Location"] == "/admin/analytics",
+        r.headers.get("Location", ""),
+    )
+
     print(f"\nALL {len(PASS)} CHECKS PASSED ✔")
     return 0
 
