@@ -10,7 +10,7 @@
 
 <div class="center">
   <div style="font-size:17px;font-weight:700;">{{ t('your_earning') }}</div>
-  <div class="big" style="font-size:42px;">${{ "%.2f"|format(balance_units / 10000) }}</div>
+  <div class="big" style="font-size:42px;">{{ balance_units|usd }}</div>
   <div style="font-size:15px;">{{ t('ads_count', n=ads_watched) }}</div>
   <p class="muted" style="margin-top:4px;">{{ t('rs_helper', rs="%.0f"|format(balance_units / 10000 * rs_per_usd)) }}</p>
 </div>
@@ -61,7 +61,7 @@
         <input type="text" name="contact2" id="contact2" placeholder="SBIN0123456" style="text-transform:uppercase;" value="{{ saved_contact2 }}">
       </label>
     </div>
-    <p class="muted">{{ t('payout_amount') }}: <strong style="color:var(--gold-light);">${{ "%.2f"|format(balance_units / 10000) }}</strong></p>
+    <p class="muted">{{ t('payout_amount') }}: <strong style="color:var(--gold-light);">{{ balance_units|usd }}</strong></p>
     {% if can_request %}
     <button class="btn" type="submit" name="action" value="request">{{ t('send_request') }}</button>
     {% else %}
