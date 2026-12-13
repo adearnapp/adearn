@@ -41,13 +41,10 @@
   <span><b>{{ t('tip') }}</b> {{ t('tip_text') }}</span>
 </div>
 
-<!-- ============================================================
-     AD NETWORK INTEGRATION POINT (ONE place)
-     To run real ads (Monetag / Adsterra — never AdSense, it bans
-     paying users to watch ads): paste the network's script where
-     the DEMO ad cards are below, and call /ads/complete from the
-     network's "ad viewed" callback.
-     ============================================================ -->
+<!-- Real ads: Adsterra Display Banner 300x250 inside each card
+     (never AdSense — it bans paying users to watch ads).
+     Adsterra allows one 300x250 unit per website, so all three
+     cards carry the same unit code (Zone 32838345). -->
 
 <div id="ads-list">
   {% for ad in demo_ads %}
@@ -107,6 +104,11 @@ document.getElementById('watch-now-btn').addEventListener('click', function () {
   if (first) first.click();
 });
 
+function setWatchEnabled(enabled) {
+  document.querySelectorAll('.watch-btn').forEach(function (b) {
+    b.disabled = !enabled;
+  });
+}
 document.querySelectorAll('.watch-btn').forEach(function (btn) {
   btn.addEventListener('click', async function () {
     var slot = btn.dataset.slot;
@@ -114,7 +116,7 @@ document.querySelectorAll('.watch-btn').forEach(function (btn) {
     var timerEl = card.querySelector('.timer');
     var claimBtn = card.querySelector('.claim-btn');
     var statusEl = card.querySelector('.ad-status');
-    btn.disabled = true;
+    setWatchEnabled(false);
     btn.textContent = T.running;
     var res = await fetch('/ads/start', {
       method: 'POST',
@@ -124,7 +126,7 @@ document.querySelectorAll('.watch-btn').forEach(function (btn) {
     var data = await res.json();
     if (!data.ok) {
       statusEl.textContent = data.error || T.error;
-      btn.disabled = false;
+      setWatchEnabled(true);
       btn.textContent = T.watch;
       return;
     }
@@ -145,7 +147,7 @@ document.querySelectorAll('.watch-btn').forEach(function (btn) {
       claimBtn.style.display = 'none';
       skipBtn.style.display = 'none';
       statusEl.textContent = T.skipped;
-      btn.disabled = false;
+      setWatchEnabled(true);
       btn.textContent = T.watch;
     };
     var activeTimer = setInterval(function () {
@@ -171,7 +173,7 @@ document.querySelectorAll('.watch-btn').forEach(function (btn) {
         statusEl.textContent = '✓ Balance: ' + fmtUsd(d2.balance_units) + ' — Ads: ' + d2.ads_watched;
         claimBtn.style.display = 'none';
         skipBtn.style.display = 'none';
-        btn.disabled = false;
+        setWatchEnabled(true);
         btn.textContent = T.next;
         document.getElementById('prog-ads').textContent = d2.ads_watched;
         document.getElementById('prog-earned').textContent = fmtUsd(d2.balance_units);
@@ -180,7 +182,7 @@ document.querySelectorAll('.watch-btn').forEach(function (btn) {
         statusEl.textContent = d2.error || T.error;
         claimBtn.style.display = 'none';
         skipBtn.style.display = 'none';
-        btn.disabled = false;
+        setWatchEnabled(true);
         btn.textContent = T.watch;
       }
     };
