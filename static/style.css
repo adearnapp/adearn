@@ -279,7 +279,9 @@ select option { background: #1d1d1d; color: #fff; }
   background: #ff9800; color: #fff; font-size: 12px; font-weight: 800;
   padding: 3px 9px; border-radius: 6px; letter-spacing: .5px;
 }
-.ad-body { border-radius: 10px; padding: 30px 12px; text-align: center; margin: 12px 0; }
+.ad-body { position: relative; border-radius: 10px; padding: 30px 12px; text-align: center; margin: 12px 0; min-height: 250px; box-sizing: border-box; }
+.ad-placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted, #9e9e9e); font-size: 14px; letter-spacing: 2px; text-transform: uppercase; }
+.ad-body iframe { position: relative; z-index: 1; max-width: 100%; }
 .ad-play { font-size: 20px; font-weight: 800; color: var(--gold-light); }
 .timer { font-size: 22px; font-weight: 800; color: #ff5252; margin-left: 10px; }
 .ad-status { margin-top: 8px; min-height: 20px; font-size: 14px; color: var(--gold-light); }
