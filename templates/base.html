@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ 'rtl' if rtl else 'ltr' }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}AdEarn — {{ t('hero_title') }}{% endblock %}</title>
+<meta name="description" content="AdEarn — Watch video ads, earn money and get paid. Minimum payout $5.00.">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='img/favicon.png') }}">
+<meta property="og:title" content="AdEarn — Watch • Earn • Get Paid">
+<meta property="og:description" content="Watch video ads, earn money and get paid. Minimum payout $5.00.">
+<meta property="og:image" content="{{ url_for('static', filename='img/logo.jpg', _external=True) }}">
+<meta property="og:url" content="{{ url_for('index', _external=True) }}">
+<meta property="og:site_name" content="AdEarn">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    {% if user %}
+      <button class="icon-btn" id="drawer-btn" aria-label="Menu">☰</button>
+    {% endif %}
+    <a class="logo" href="{{ url_for('index') }}"><img class="logo-img" src="{{ url_for('static', filename='img/logo-mark.webp') }}" alt="">Ad<b>Earn</b></a>
+    <span class="spacer"></span>
+    {% if user %}
+      <div class="bell-wrap">
+        <button class="icon-btn" id="bell-btn" aria-label="Notifications">🔔<span class="bell-dot"></span></button>
+        <div class="bell-panel" id="bell-panel">
+          <h3>🔔 {{ t('notifications') }}</h3>
+          {% if notifs %}
+            {% for n in notifs %}<p>{{ n }}</p>{% endfor %}
+          {% else %}
+            <p>{{ t('no_notifications') }}</p>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <a href="{{ url_for('login') }}" style="color:#fff;font-weight:700;">{{ t('nav_login') }}</a>
+      <a class="btn btn-small" href="{{ url_for('register') }}">{{ t('nav_signup') }}</a>
+    {% endif %}
+  </header>
+
+  {% if user %}
+  <div class="overlay" id="overlay"></div>
+  <aside class="drawer" id="drawer">
+    <div class="drawer-logo">
+      <img class="drawer-logo-img" src="{{ url_for('static', filename='img/logo-mark.webp') }}" alt="">
+      <h2>Ad<b style="color:var(--gold-light)">Earn</b></h2>
+      <p>{{ t('welcome_back') }}</p>
+    </div>
+    <nav>
+      <a href="{{ url_for('index') }}" class="{{ 'active' if request.path == url_for('index') else '' }}"><span class="ic">🏠</span>{{ t('nav_home') }}</a>
+      <a href="{{ url_for('ads') }}" class="{{ 'active' if request.path == url_for('ads') else '' }}"><span class="ic red">▶️</span>{{ t('nav_ads') }}</a>
+      <a href="{{ url_for('wallet') }}" class="{{ 'active' if request.path == url_for('wallet') else '' }}"><span class="ic">👛</span>{{ t('nav_payout') }}</a>
+      <a href="{{ url_for('referrals') }}" class="{{ 'active' if request.path == url_for('referrals') else '' }}"><span class="ic">👥</span>{{ t('nav_invite') }}</a>
+      <a href="{{ url_for('settings') }}" class="{{ 'active' if request.path == url_for('settings') else '' }}"><span class="ic">⚙️</span>{{ t('nav_settings') }}</a>
+      <a href="{{ url_for('about') }}" class="{{ 'active' if request.path == url_for('about') else '' }}"><span class="ic">ℹ️</span>{{ t('nav_about') }}</a>
+      <a href="{{ url_for('terms') }}" class="{{ 'active' if request.path == url_for('terms') else '' }}"><span class="ic">📄</span>{{ t('nav_terms') }}</a>
+      <a href="{{ url_for('privacy') }}" class="{{ 'active' if request.path == url_for('privacy') else '' }}"><span class="ic">🛡️</span>{{ t('nav_privacy') }}</a>
+      <a href="{{ url_for('language') }}" class="{{ 'active' if request.path == url_for('language') else '' }}"><span class="ic">🌐</span>{{ t('nav_language') }}</a>
+      {% if user.is_admin %}
+      <a href="{{ url_for('admin') }}" class="{{ 'active' if request.path == url_for('admin') else '' }}"><span class="ic">🔧</span>{{ t('admin_title') }}</a>
+      {% endif %}
+    </nav>
+    <hr>
+    <a class="btn btn-red logout" href="{{ url_for('logout') }}">↩ {{ t('nav_logout') }}</a>
+  </aside>
+  {% endif %}
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="app-footer">AdEarn — 100% Free</footer>
+</div>
+<script>
+(function () {
+  var drawerBtn = document.getElementById('drawer-btn');
+  var drawer = document.getElementById('drawer');
+  var overlay = document.getElementById('overlay');
+  var bellBtn = document.getElementById('bell-btn');
+  var bellPanel = document.getElementById('bell-panel');
+  function closeAll() {
+    if (drawer) drawer.classList.remove('open');
+    if (overlay) overlay.classList.remove('open');
+    if (bellPanel) bellPanel.classList.remove('open');
+  }
+  if (drawerBtn) drawerBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (bellPanel) bellPanel.classList.remove('open');
+    drawer.classList.add('open');
+    overlay.classList.add('open');
+  });
+  if (overlay) overlay.addEventListener('click', closeAll);
+  if (bellBtn) bellBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    bellPanel.classList.toggle('open');
+  });
+  document.addEventListener('click', function (e) {
+    if (bellPanel && !bellPanel.contains(e.target)) bellPanel.classList.remove('open');
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); });
+})();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

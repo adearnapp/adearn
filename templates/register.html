@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_signup') }} — AdEarn{% endblock %}
+{% block content %}
+<section class="form-card">
+  <div class="center" style="margin-bottom:12px;">
+    <img class="auth-logo-img" src="{{ url_for('static', filename='img/logo-mark.webp') }}" alt="">
+    <h1 style="margin-top:10px;">Ad<b style="color:var(--gold-light)">Earn</b></h1>
+  </div>
+  <h2 class="center">{{ t('signup_title') }}</h2>
+  <p class="muted center">{{ t('free_signup_note') }}</p>
+  {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+  <form method="post">
+    <label>{{ t('username') }}
+      <input type="text" name="username" required minlength="3" maxlength="20" placeholder="username">
+    </label>
+    <label>{{ t('email') }}
+      <input type="email" name="email" required placeholder="you@email.com">
+    </label>
+    <label>{{ t('password') }}
+      <input type="password" name="password" required minlength="6" placeholder="••••••••">
+    </label>
+    <label>{{ t('ref_code_optional') }}
+      <input type="text" name="ref_code" value="{{ ref_prefill }}" placeholder="optional">
+    </label>
+    <button class="btn" type="submit">{{ t('create_account_btn') }}</button>
+  </form>
+  <div class="card" style="margin-top:14px;">
+    <p class="center"><b>{{ t('payout_rules_title') }}</b></p>
+    <p class="muted center" style="margin-top:4px;">{{ t('payout_rules') }}</p>
+  </div>
+  <p class="muted center">{{ t('have_account') }} <a href="{{ url_for('login') }}">{{ t('nav_login') }}</a></p>
+</section>
+{% endblock %}

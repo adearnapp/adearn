@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ t('admin_title') }} — AdEarn{% endblock %}
+{% block content %}
+<div class="subhead">
+  <a class="back" href="{{ url_for('index') }}">←</a>
+  <h1>{{ t('admin_title') }}</h1>
+</div>
+
+<section class="stat-grid">
+  <div class="stat"><h2>{{ t('stat_users') }}</h2><div class="big-num">{{ stats.total_users }}</div></div>
+  <div class="stat"><h2>{{ t('stat_ad_views') }}</h2><div class="big-num">{{ stats.total_ad_views }}</div></div>
+  <div class="stat"><h2>{{ t('stat_earned') }}</h2><div class="big-num">${{ "%.2f"|format(stats.total_earned_units / 10000) }}</div></div>
+  <div class="stat"><h2>{{ t('stat_bonus') }}</h2><div class="big-num">${{ "%.2f"|format(stats.total_bonus_units / 10000) }}</div></div>
+  <div class="stat"><h2>{{ t('stat_paid') }}</h2><div class="big-num">${{ "%.2f"|format(stats.total_paid_units / 10000) }}</div></div>
+  <div class="stat"><h2>{{ t('stat_pending') }}</h2><div class="big-num">{{ stats.pending_count }}</div></div>
+  <div class="stat"><h2>{{ t('stat_referrals') }}</h2><div class="big-num">{{ stats.total_referrals }}</div></div>
+</section>
+
+<section class="form-card">
+  <h2>{{ t('payout_history') }}</h2>
+  {% if payouts %}
+  <table class="tbl">
+    <tr><th>{{ t('col_user') }}</th><th>{{ t('col_method') }}</th><th>{{ t('col_contact') }}</th><th>{{ t('col_amount') }}</th><th>{{ t('col_status') }}</th><th>{{ t('col_action') }}</th></tr>
+    {% for p in payouts %}
+    <tr>
+      <td>{{ p.username }}</td>
+      <td>{{ methods[p.method][0] if p.method in methods else p.method.title() }}</td>
+      <td>{{ p.contact }}</td>
+      <td>${{ "%.2f"|format(p.amount_units / 10000) }}</td>
+      <td><span class="status-{{ p.status }}">{{ t('status_' + p.status) }}</span></td>
+      <td>
+        {% if p.status == 'pending' %}
+        <form method="post" action="{{ url_for('admin_payout_action', payout_id=p.id, action='paid') }}" style="display:inline">
+          <button class="btn btn-red btn-small" type="submit">✓ {{ t('mark_paid') }}</button>
+        </form>
+        <form method="post" action="{{ url_for('admin_payout_action', payout_id=p.id, action='rejected') }}" style="display:inline">
+          <button class="btn btn-grey btn-small" type="submit">✗ {{ t('reject') }}</button>
+        </form>
+        {% else %}
+        <span class="muted">—</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="muted">{{ t('admin_payout_hint') }}</p>
+  {% else %}
+  <p class="muted">{{ t('no_payouts') }}</p>
+  {% endif %}
+</section>
+
+<section class="form-card">
+  <h2>{{ t('all_users') }}</h2>
+  <table class="tbl">
+    <tr><th>{{ t('col_user') }}</th><th>{{ t('email') }}</th><th>{{ t('ads_watched') }}</th><th>{{ t('total_balance') }}</th><th>{{ t('invites') }}</th><th>{{ t('col_date') }}</th></tr>
+    {% for u in users %}
+    <tr>
+      <td>{{ u.username }}{% if u.is_admin %} <span class="badge-admin">ADMIN</span>{% endif %}</td>
+      <td>{{ u.email }}</td>
+      <td>{{ u.ads_watched }}</td>
+      <td>${{ "%.2f"|format(u.balance_units / 10000) }}</td>
+      <td>{{ u.ref_count }}</td>
+      <td>{{ u.created_at[:10] }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section class="form-card">
+  <h2>{{ t('change_password') }}</h2>
+  <form method="post" action="{{ url_for('admin_change_password') }}">
+    <label>{{ t('new_password') }}
+      <input type="password" name="new_password" required minlength="6">
+    </label>
+    <button class="btn" type="submit">{{ t('change_password') }}</button>
+  </form>
+</section>
+{% endblock %}

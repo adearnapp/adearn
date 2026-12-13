@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}{{ t('payout_title') }} — AdEarn{% endblock %}
+{% block content %}
+<div class="subhead">
+  <a class="back" href="{{ url_for('index') }}">←</a>
+  <h1>{{ t('payout_title') }}</h1>
+</div>
+
+<img class="hero-img" src="{{ url_for('static', filename='img/wallet.webp') }}" alt="Wallet">
+
+<div class="center">
+  <div style="font-size:17px;font-weight:700;">{{ t('your_earning') }}</div>
+  <div class="big" style="font-size:42px;">${{ "%.2f"|format(balance_units / 10000) }}</div>
+  <div style="font-size:15px;">{{ t('ads_count', n=ads_watched) }}</div>
+  <p class="muted" style="margin-top:4px;">{{ t('rs_helper', rs="%.0f"|format(balance_units / 10000 * rs_per_usd)) }}</p>
+</div>
+
+<section class="card red-border center">
+  <div style="font-size:16px;">{{ t('min_payout') }} <span style="color:var(--red);">ⓘ</span></div>
+  <div class="big" style="font-size:32px;">$5.00</div>
+</section>
+
+<section class="card">
+  <h2 class="center">{{ t('payout_reqs') }}</h2>
+  <ul class="checklist">
+    <li class="{{ 'done' if has_balance else 'todo' }}"><span class="mark">{{ '✓' if has_balance else '✗' }}</span>{{ t('req_balance') }}</li>
+    <li class="{{ 'done' if has_ads else 'todo' }}"><span class="mark">{{ '✓' if has_ads else '✗' }}</span>{{ t('req_videos') }}</li>
+    <li class="{{ 'done' if has_refs else 'todo' }}"><span class="mark">{{ '✓' if has_refs else '✗' }}</span>{{ t('req_invites') }}</li>
+  </ul>
+  {% if not can_request %}
+    <p class="center muted">{{ t('req_missing', items=missing|join(', ')) }}</p>
+    <p class="center" style="margin-top:6px;">{{ t('balance_not_enough') }}</p>
+  {% endif %}
+</section>
+
+{% if message %}<div class="alert ok">{{ message }}</div>{% endif %}
+{% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+
+<a class="btn btn-grey" href="#payout-form">➤ {{ t('request_payout') }}</a>
+<section class="form-card" id="payout-form">
+  <h2>{{ t('request_payout') }}</h2>
+  <form method="post">
+    <label>{{ t('payment_method') }}</label>
+    <div class="method-grid">
+      {% for group in method_groups %}
+      <div class="method-group">{{ group }}</div>
+      {% for m, meta in methods %}{% if meta[1] == group %}
+      <label class="method-card brand-{{ m }}">
+        <input type="radio" name="method" value="{{ m }}" required{{ ' checked' if m == saved_method }}>
+        <span class="brand-badge">{{ meta[0] }}</span>
+        <span class="method-country">{{ meta[1] }}</span>
+      </label>
+      {% endif %}{% endfor %}
+      {% endfor %}
+    </div>
+    <label><span id="contact-label">{{ t('contact_generic') }}</span>
+      <input type="text" name="contact" id="contact" required placeholder="03XX-XXXXXXX / email" value="{{ saved_contact }}">
+    </label>
+    <div id="bank-extra" style="display:none;">
+      <label>IFSC Code
+        <input type="text" name="contact2" id="contact2" placeholder="SBIN0123456" style="text-transform:uppercase;" value="{{ saved_contact2 }}">
+      </label>
+    </div>
+    <p class="muted">{{ t('payout_amount') }}: <strong style="color:var(--gold-light);">${{ "%.2f"|format(balance_units / 10000) }}</strong></p>
+    {% if can_request %}
+    <button class="btn" type="submit" name="action" value="request">{{ t('send_request') }}</button>
+    {% else %}
+    <button class="btn" type="submit" name="action" value="save">{{ t('save_payout_account') }}</button>
+    <p class="muted center" style="margin-top:8px;">{{ t('payout_account_hint') }}</p>
+    {% endif %}
+  </form>
+</section>
+
+<section>
+  <h2 class="section-title">🕐 {{ t('payout_history') }}</h2>
+  {% if requests %}
+  <div class="card" style="margin-top:8px;">
+    <table class="tbl">
+      <tr><th>{{ t('col_date') }}</th><th>{{ t('col_method') }}</th><th>{{ t('col_contact') }}</th><th>{{ t('col_amount') }}</th><th>{{ t('col_status') }}</th></tr>
+      {% for r in requests %}
+      <tr>
+        <td>{{ r.created_at[:10] }}</td>
+        <td>{{ dict(methods)[r.method][0] if r.method in dict(methods) else r.method.title() }}</td>
+        <td>{{ r.contact }}</td>
+        <td>${{ "%.2f"|format(r.amount_units / 10000) }}</td>
+        <td><span class="status-{{ r.status }}">{{ t('status_' + r.status) }}</span></td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% else %}
+  <div class="card center" style="margin-top:8px;">
+    <div style="font-size:26px;">📄</div>
+    <p class="muted">{{ t('no_payouts') }}</p>
+  </div>
+  {% endif %}
+</section>
+
+<a class="btn btn-grey" href="{{ url_for('index') }}">← 🏠 {{ t('back_home') }}</a>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var radios = document.querySelectorAll('input[name="method"]');
+  if (!radios.length) return;
+  var input = document.getElementById('contact');
+  var input2 = document.getElementById('contact2');
+  var label = document.getElementById('contact-label');
+  var bankExtra = document.getElementById('bank-extra');
+  var T = {
+    generic: {{ t('contact_generic')|tojson }},
+    mobile: 'Mobile Number',
+    email: 'Email Address',
+    upi: 'UPI ID',
+    acct: 'Bank Account Number'
+  };
+  function apply(m) {
+    bankExtra.style.display = 'none';
+    if (input2) input2.removeAttribute('required');
+    input.removeAttribute('pattern');
+    input.setAttribute('inputmode', 'text');
+    if (m === 'jazzcash' || m === 'easypaisa') {
+      label.textContent = T.mobile + ' (' + (m === 'jazzcash' ? 'JazzCash' : 'Easypaisa') + ')';
+      input.placeholder = '03XX-XXXXXXX';
+      input.setAttribute('pattern', '03[0-9]{9}');
+      input.setAttribute('inputmode', 'tel');
+    } else if (m === 'upi') {
+      label.textContent = T.upi;
+      input.placeholder = 'name@bank';
+      input.setAttribute('inputmode', 'text');
+    } else if (m === 'paytm') {
+      label.textContent = T.mobile + ' (Paytm)';
+      input.placeholder = '98XXXXXXXX';
+      input.setAttribute('pattern', '[6-9][0-9]{9}');
+      input.setAttribute('inputmode', 'tel');
+    } else if (m === 'bank') {
+      label.textContent = T.acct;
+      input.placeholder = '123456789012';
+      input.setAttribute('inputmode', 'numeric');
+      bankExtra.style.display = 'block';
+      if (input2) input2.setAttribute('required', 'required');
+    } else if (m === 'bkash') {
+      label.textContent = T.mobile + ' (bKash)';
+      input.placeholder = '01XXXXXXXXX';
+      input.setAttribute('pattern', '01[0-9]{9}');
+      input.setAttribute('inputmode', 'tel');
+    } else if (m === 'paypal' || m === 'payoneer') {
+      label.textContent = T.email + ' (' + (m === 'paypal' ? 'PayPal' : 'Payoneer') + ')';
+      input.placeholder = 'you@email.com';
+      input.setAttribute('inputmode', 'email');
+    } else {
+      label.textContent = T.generic;
+      input.placeholder = '03XX-XXXXXXX / email';
+    }
+  }
+  radios.forEach(function (r) {
+    r.addEventListener('change', function () { apply(r.value); });
+    if (r.checked) apply(r.value);
+  });
+})();
+</script>
+{% endblock %}

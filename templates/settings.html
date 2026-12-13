@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_settings') }} — AdEarn{% endblock %}
+{% block content %}
+<div class="subhead">
+  <a class="back" href="{{ url_for('index') }}">←</a>
+  <h1>{{ t('settings_title') }}</h1>
+</div>
+
+<section class="card">
+  <h2>{{ t('nav_language') }}</h2>
+  <div class="kv"><span>{{ t('current_language') }}</span><b>{{ lang_name }}</b></div>
+  <a class="btn btn-grey" href="{{ url_for('language') }}" style="margin-top:10px;">🌐 {{ t('choose_language') }}</a>
+</section>
+
+<section class="card">
+  <h2>{{ t('account_section') }}</h2>
+  <div class="kv"><span>{{ t('username') }}</span><b>{{ user.username }}</b></div>
+  <div class="kv"><span>{{ t('email') }}</span><b>{{ user.email }}</b></div>
+  <div class="kv"><span>{{ t('invites_count', n=ref_count) }}</span></div>
+  <div class="kv"><span>{{ t('ads_watched') }}</span><b>{{ ads_watched }}</b></div>
+</section>
+
+<a class="btn btn-red" href="{{ url_for('logout') }}">↩ {{ t('nav_logout') }}</a>
+<a class="btn btn-grey" href="{{ url_for('index') }}">← 🏠 {{ t('back_home') }}</a>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_about') }} — AdEarn{% endblock %}
+{% block content %}
+<div class="subhead">
+  <a class="back" href="{{ url_for('index') }}">←</a>
+  <h1>{{ t('nav_about') }}</h1>
+</div>
+<section class="card gold-border center">
+  <img class="auth-logo-img" src="{{ url_for('static', filename='img/logo-mark.webp') }}" alt="">
+  <h2 style="margin-top:10px;">Ad<b style="color:var(--gold-light)">Earn</b></h2>
+</section>
+<section class="card">
+  <div class="prose">
+    <p>{{ t('about_p1') }}</p>
+    <p>{{ t('about_p2') }}</p>
+    <p>{{ t('about_p3') }}</p>
+  </div>
+</section>
+<a class="btn btn-grey" href="{{ url_for('index') }}">← 🏠 {{ t('back_home') }}</a>
+{% endblock %}

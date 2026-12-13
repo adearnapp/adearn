@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ t('invite_title') }} — AdEarn{% endblock %}
+{% block content %}
+<div class="subhead">
+  <a class="back" href="{{ url_for('index') }}">←</a>
+  <h1>{{ t('invite_title') }}</h1>
+</div>
+
+<section class="card gold-border center">
+  <img class="hero-img" style="height:130px;" src="{{ url_for('static', filename='img/gift.webp') }}" alt="Gift">
+  <h2 style="margin-top:10px;">🎁 {{ t('invite_bonus_line') }}</h2>
+  <p style="margin-top:6px;">{{ t('invites_5_1') }}</p>
+  <p style="margin-top:4px;">{{ t('invites_25_5') }}</p>
+</section>
+
+<section class="card">
+  <div class="kv"><span>{{ t('invites_count', n=count) }}</span></div>
+  <div class="kv"><span>{{ t('next_bonus', n=next_milestone) }}</span><b>{{ progress_in_five }} / 5</b></div>
+  <div class="progress"><div class="progress-fill" style="width: {{ (progress_in_five * 100 / 5)|int }}%"></div></div>
+  <div class="kv"><span>{{ t('your_bonus', amount="$" ~ ("%.2f"|format(bonus_earned_units / 10000))) }}</span></div>
+</section>
+
+<section class="card">
+  <label>{{ t('your_link') }}
+    <input type="text" id="ref-link" readonly value="{{ referral_link }}" onclick="this.select()">
+  </label>
+  <label>{{ t('your_code') }}
+    <input type="text" readonly value="{{ referral_code }}" onclick="this.select()">
+  </label>
+
+  <h2 class="center" style="margin-top:14px;">{{ t('share_via') }}</h2>
+  <div class="share-grid">
+    <a class="share-btn fb" href="https://www.facebook.com/sharer/sharer.php?u={{ referral_link|urlencode }}" target="_blank" rel="noopener"><span class="ic">f</span>Facebook</a>
+    <a class="share-btn wa" href="https://wa.me/?text={{ (t('share_text') + ' ' + referral_link)|urlencode }}" target="_blank" rel="noopener"><span class="ic">✆</span>WhatsApp</a>
+    <a class="share-btn x" href="https://twitter.com/intent/tweet?text={{ t('share_text')|urlencode }}&amp;url={{ referral_link|urlencode }}" target="_blank" rel="noopener"><span class="ic">𝕏</span>X</a>
+    <a class="share-btn tg" href="https://t.me/share/url?url={{ referral_link|urlencode }}&amp;text={{ t('share_text')|urlencode }}" target="_blank" rel="noopener"><span class="ic">✈</span>Telegram</a>
+    <button class="share-btn ig" type="button" id="ig-btn"><span class="ic">📷</span>Instagram</button>
+    <button class="share-btn native" type="button" id="native-btn" style="display:none;"><span class="ic">↗</span>{{ t('share') }}</button>
+  </div>
+  <button class="btn" type="button" id="copy-btn">🔗 {{ t('copy_link') }}</button>
+  <p class="center muted" id="copy-msg" style="min-height:20px;"></p>
+  <p class="muted center">{{ t('share_hint') }}</p>
+</section>
+
+<section class="card">
+  <h2>{{ t('joined_friends') }}</h2>
+  {% if friends %}
+  <table class="tbl">
+    <tr><th>{{ t('col_user') }}</th><th>{{ t('col_date') }}</th><th>{{ t('col_status') }}</th></tr>
+    {% for f in friends %}
+    <tr><td>{{ f.username }}</td><td>{{ f.created_at[:10] }}</td><td>{% if f.active %}✅ {{ t('active') }}{% else %}<span class="muted">{{ t('not_active') }}</span>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">{{ t('no_friends') }}</p>
+  {% endif %}
+</section>
+
+<a class="btn btn-grey" href="{{ url_for('index') }}">← 🏠 {{ t('back_home') }}</a>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var link = document.getElementById('ref-link').value;
+  var msg = document.getElementById('copy-msg');
+  var copiedMsg = {{ t('copied_msg')|tojson }};
+  var igMsg = {{ t('share_instagram_note')|tojson }};
+  var sharedMsg = {{ t('shared_msg')|tojson }};
+  function copyLink(text, doneText) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { msg.textContent = doneText; });
+    } else {
+      var el = document.getElementById('ref-link');
+      el.select();
+      document.execCommand('copy');
+      msg.textContent = doneText;
+    }
+  }
+  document.getElementById('copy-btn').addEventListener('click', function () {
+    copyLink(link, copiedMsg);
+  });
+  document.getElementById('ig-btn').addEventListener('click', function () {
+    copyLink(link, igMsg);
+  });
+  var nativeBtn = document.getElementById('native-btn');
+  if (navigator.share) {
+    nativeBtn.style.display = 'flex';
+    nativeBtn.addEventListener('click', function () {
+      navigator.share({title: 'AdEarn', text: {{ t('share_text')|tojson }}, url: link})
+        .then(function () { msg.textContent = sharedMsg; })
+        .catch(function () {});
+    });
+  }
+})();
+</script>
+{% endblock %}

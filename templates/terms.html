@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_terms') }} — AdEarn{% endblock %}
+{% block content %}
+<div class="subhead">
+  <a class="back" href="{{ url_for('index') }}">←</a>
+  <h1>{{ t('nav_terms') }}</h1>
+</div>
+<section class="card">
+  <div class="prose">
+    <p>{{ t('terms_1') }}</p>
+    <p>{{ t('terms_2') }}</p>
+    <p>{{ t('terms_3') }}</p>
+    <p>{{ t('terms_4') }}</p>
+    <p>{{ t('terms_5') }}</p>
+  </div>
+</section>
+<a class="btn btn-grey" href="{{ url_for('index') }}">← 🏠 {{ t('back_home') }}</a>
+{% endblock %}

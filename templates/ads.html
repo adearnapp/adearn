@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}{{ t('ads_title') }} — AdEarn{% endblock %}
+{% block content %}
+<div class="subhead">
+  <a class="back" href="{{ url_for('index') }}">←</a>
+  <h1>{{ t('ads_title') }}</h1>
+</div>
+
+<img class="hero-img" src="{{ url_for('static', filename='img/clapperboard.webp') }}" alt="Watch video ads">
+
+{% if show_payout_rules %}
+<div class="alert ok" style="margin-top:12px;"><b>{{ t('payout_rules_title') }}</b> — {{ t('payout_rules') }}</div>
+{% endif %}
+
+<h1 class="hero-title">{{ t('watch_video_ads') }}<br>{{ t('and_earn_money') }}</h1>
+
+<div class="info-row">
+  <span class="ic">🕐</span>
+  <span>{{ t('watch_info') }}</span>
+</div>
+
+<button class="btn btn-red" id="watch-now-btn" type="button">▶ {{ t('watch_now') }}</button>
+
+<section class="card gold-border">
+  <h2 class="center">🏆 <span class="gold-text">{{ t('your_progress') }}</span></h2>
+  <div class="split">
+    <div class="cell">
+      <div class="lbl">{{ t('ads_watched') }}</div>
+      <div class="val" id="prog-ads">{{ ads_watched }}</div>
+    </div>
+    <div class="cell">
+      <div class="lbl">{{ t('earned') }}</div>
+      <div class="val" id="prog-earned">${{ "%.2f"|format(balance_units / 10000) }}</div>
+    </div>
+  </div>
+  <p class="center muted" style="margin-top:8px;">{{ t('today_watched') }}: <span id="today-count">{{ views_today }}</span> / {{ daily_limit }}</p>
+</section>
+
+<div class="info-row tip-row">
+  <span class="ic">💡</span>
+  <span><b>{{ t('tip') }}</b> {{ t('tip_text') }}</span>
+</div>
+
+<!-- ============================================================
+     AD NETWORK INTEGRATION POINT (ONE place)
+     To run real ads (Monetag / Adsterra — never AdSense, it bans
+     paying users to watch ads): paste the network's script where
+     the DEMO ad cards are below, and call /ads/complete from the
+     network's "ad viewed" callback.
+     ============================================================ -->
+
+<div id="ads-list">
+  {% for ad in demo_ads %}
+  <div class="ad-card" data-slot="{{ ad.slot }}">
+    <span class="demo-badge">{{ t('demo_ad') }}</span>
+    <h2>{{ ad.title }}</h2>
+    <p class="muted">{{ ad.text }}</p>
+    <div class="ad-body" style="background: {{ ad.color }}22">
+      <span class="ad-play">▶ Video Ad (Demo)</span>
+    </div>
+    <div class="ad-actions">
+      <button class="btn watch-btn" data-slot="{{ ad.slot }}">▶ {{ t('watch_ad_btn') }}</button>
+      <span class="timer" style="display:none"></span>
+      <button class="btn btn-red claim-btn" data-slot="{{ ad.slot }}" style="display:none">✓ {{ t('claim_btn') }}</button>
+    </div>
+    <p class="ad-status"></p>
+  </div>
+  {% endfor %}
+</div>
+
+<p class="muted center">{{ t('demo_note') }}</p>
+
+<a class="btn btn-grey" href="{{ url_for('index') }}">← 🏠 {{ t('back_home') }}</a>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const WATCH_SECONDS = {{ watch_seconds }};
+const T = {
+  running: {{ t('ad_running')|tojson }},
+  complete: {{ t('ad_complete')|tojson }},
+  watch: {{ ('▶ ' + t('watch_ad_btn'))|tojson }},
+  next: {{ ('▶ ' + t('next_ad'))|tojson }},
+  error: 'Error — try again.'
+};
+document.getElementById('watch-now-btn').addEventListener('click', function () {
+  var list = document.getElementById('ads-list');
+  if (list) list.scrollIntoView({behavior: 'smooth', block: 'start'});
+  var first = document.querySelector('.watch-btn:not([disabled])');
+  if (first) first.click();
+});
+
+document.querySelectorAll('.watch-btn').forEach(function (btn) {
+  btn.addEventListener('click', async function () {
+    var slot = btn.dataset.slot;
+    var card = btn.closest('.ad-card');
+    var timerEl = card.querySelector('.timer');
+    var claimBtn = card.querySelector('.claim-btn');
+    var statusEl = card.querySelector('.ad-status');
+    btn.disabled = true;
+    btn.textContent = T.running;
+    var res = await fetch('/ads/start', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({slot: slot})
+    });
+    var data = await res.json();
+    if (!data.ok) {
+      statusEl.textContent = data.error || T.error;
+      btn.disabled = false;
+      btn.textContent = T.watch;
+      return;
+    }
+    var token = data.token;
+    var left = data.watch_seconds;
+    timerEl.style.display = 'inline-block';
+    timerEl.textContent = left + 's';
+    var activeTimer = setInterval(function () {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(activeTimer);
+        timerEl.style.display = 'none';
+        claimBtn.style.display = 'block';
+        statusEl.textContent = T.complete;
+      } else {
+        timerEl.textContent = left + 's';
+      }
+    }, 1000);
+    claimBtn.onclick = async function () {
+      claimBtn.disabled = true;
+      var r2 = await fetch('/ads/complete', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({token: token})
+      });
+      var d2 = await r2.json();
+      if (d2.ok) {
+        statusEl.textContent = '✓ Balance: $' + (d2.balance_units / 10000).toFixed(2) + ' — Ads: ' + d2.ads_watched;
+        claimBtn.style.display = 'none';
+        btn.disabled = false;
+        btn.textContent = T.next;
+        document.getElementById('prog-ads').textContent = d2.ads_watched;
+        document.getElementById('prog-earned').textContent = '$' + (d2.balance_units / 10000).toFixed(2);
+        document.getElementById('today-count').textContent = d2.views_today;
+      } else {
+        statusEl.textContent = d2.error || T.error;
+        claimBtn.style.display = 'none';
+        btn.disabled = false;
+        btn.textContent = T.watch;
+      }
+    };
+  });
+});
+</script>
+{% endblock %}

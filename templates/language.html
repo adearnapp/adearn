@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ t('language_title') }} — AdEarn{% endblock %}
+{% block content %}
+<div class="subhead">
+  <a class="back" href="{{ url_for('index') }}">←</a>
+  <h1>{{ t('language_title') }}</h1>
+</div>
+<section class="card">
+  <p class="muted center" style="margin-bottom:12px;">{{ t('choose_language') }}</p>
+  <div class="lang-list">
+    {% for code, info in LANGUAGES.items() %}
+    <a class="lang-row {{ 'active' if code == lang else '' }}" href="{{ url_for('language', lang=code) }}">
+      <span class="flag">{{ info["flag"] }}</span>
+      <span>{{ info["name"] }}</span>
+      {% if code == lang %}<span class="tick">✓</span>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+</section>
+<a class="btn btn-grey" href="{{ url_for('index') }}">← 🏠 {{ t('back_home') }}</a>
+{% endblock %}

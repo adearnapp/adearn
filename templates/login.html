@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_login') }} — AdEarn{% endblock %}
+{% block content %}
+<section class="form-card">
+  <div class="center" style="margin-bottom:12px;">
+    <img class="auth-logo-img" src="{{ url_for('static', filename='img/logo-mark.webp') }}" alt="">
+    <h1 style="margin-top:10px;">Ad<b style="color:var(--gold-light)">Earn</b></h1>
+  </div>
+  <h2 class="center">{{ t('login_title') }}</h2>
+  {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+  <form method="post">
+    <label>{{ t('username_or_email') }}
+      <input type="text" name="username" required placeholder="{{ t('username_or_email') }}">
+    </label>
+    <label>{{ t('password') }}
+      <input type="password" name="password" required placeholder="••••••••">
+    </label>
+    <button class="btn" type="submit">{{ t('nav_login') }}</button>
+  </form>
+  <p class="muted center">{{ t('no_account') }} <a href="{{ url_for('register') }}">{{ t('free_signup_btn') }}</a></p>
+</section>
+{% endblock %}

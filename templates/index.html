@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+{% if user %}
+<section class="card gold-border">
+  <div class="balance-hero">
+    <img src="{{ url_for('static', filename='img/coins.webp') }}" alt="Gold coins">
+    <div class="amount">
+      <div class="lbl">{{ t('total_balance') }}</div>
+      <div class="big">${{ "%.2f"|format(balance_units / 10000) }}</div>
+      <div class="sub">{{ t('ads_count', n=ads_watched) }}</div>
+    </div>
+  </div>
+</section>
+
+<a class="btn" href="{{ url_for('ads') }}">▶ {{ t('watch_ads_earn') }}</a>
+
+<section class="tiles">
+  <a class="tile" href="{{ url_for('index') }}"><span class="ic">🏠</span>{{ t('nav_home') }}</a>
+  <a class="tile red" href="{{ url_for('ads') }}"><span class="ic">▶️</span>{{ t('nav_ads') }}</a>
+  <a class="tile" href="{{ url_for('wallet') }}"><span class="ic">👛</span>{{ t('nav_payout') }}</a>
+  <a class="tile" href="{{ url_for('referrals') }}"><span class="ic">👥</span>{{ t('nav_invite') }}</a>
+  <a class="tile" href="{{ url_for('settings') }}"><span class="ic">⚙️</span>{{ t('nav_settings') }}</a>
+  <a class="tile" href="{{ url_for('about') }}"><span class="ic">ℹ️</span>{{ t('nav_about') }}</a>
+</section>
+
+<a class="invite-banner" href="{{ url_for('referrals') }}">
+  <img src="{{ url_for('static', filename='img/gift.webp') }}" alt="Gift">
+  <span class="txt">{{ t('invite_friends') }}<br><b>{{ t('earn_more') }}</b></span>
+  <span class="arrow">›</span>
+</a>
+
+<div class="mini-footer">
+  <span class="shield">🛡️</span>
+  <a href="{{ url_for('terms') }}">{{ t('nav_terms') }}</a> |
+  <a href="{{ url_for('privacy') }}">{{ t('nav_privacy') }}</a> |
+  <a href="{{ url_for('language') }}">{{ t('nav_language') }}</a>
+</div>
+{% else %}
+<section class="card gold-border">
+  <img class="hero-logo-img" src="{{ url_for('static', filename='img/logo.jpg') }}" alt="AdEarn">
+  <h1 class="hero-title" style="margin-top:12px;">{{ t('watch_video_ads') }} <span class="gold-text">{{ t('and_earn_money') }}</span></h1>
+  <p class="center muted" style="margin:8px 0 14px;">{{ t('hero_sub') }}</p>
+  <a class="btn" href="{{ url_for('register') }}">{{ t('free_signup_btn') }}</a>
+  <a class="btn btn-red" href="{{ url_for('login') }}" style="margin-top:10px;">{{ t('nav_login') }}</a>
+</section>
+
+<section class="card">
+  <h2>💰 {{ t('min_payout') }}: <span class="gold-text">$5.00</span></h2>
+  <p class="muted">{{ t('payment_methods') }}: {{ t('payment_methods_text') }}</p>
+</section>
+
+<section class="card">
+  <h2>✅ {{ t('honesty_title') }}</h2>
+  <p class="muted">{{ t('honesty_text') }}</p>
+</section>
+
+<section class="card">
+  <h2>{{ t('how_title') }}</h2>
+  <div class="prose">
+    <p>1. {{ t('how_1') }}</p>
+    <p>2. {{ t('how_2') }}</p>
+    <p>3. {{ t('how_3') }}</p>
+    <p>4. {{ t('how_4') }}</p>
+  </div>
+</section>
+
+<div class="mini-footer">
+  <span class="shield">🛡️</span>
+  <a href="{{ url_for('terms') }}">{{ t('nav_terms') }}</a> |
+  <a href="{{ url_for('privacy') }}">{{ t('nav_privacy') }}</a>
+</div>
+{% endif %}
+{% endblock %}
