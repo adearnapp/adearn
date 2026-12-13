@@ -191,6 +191,13 @@ def main():
     token = r.get_json()["token"]
     r = client.post("/ads/complete", json={"token": token})
     check("fast complete -> 400", r.status_code == 400, r.get_json().get("error", ""))
+    # Simulate the watch finishing without a claim, so the one-ad-at-a-time
+    # guard does not block Alice's later starts (real time is compressed here).
+    con = db()
+    con.execute("UPDATE ad_tokens SET started_at = ? WHERE token = ?",
+                (time.time() - 15, token))
+    con.commit()
+    con.close()
 
     print("== 5. Referral bonus: $0 at 10 bare signups, $1.00 at 5th ACTIVE, $2.00 at 10th ACTIVE ==")
     for i in range(1, 11):
@@ -627,10 +634,19 @@ def main():
     r = client.get("/ads")
     check("ads page carries in-card Adsterra banner, no demo placeholder",
           r.status_code == 200
-          and b"ced1e5b3b63f25cd8fea10e1318f73cc" in r.data
+          and r.data.count(b"ced1e5b3b63f25cd8fea10e1318f73cc") == 6
           and b"bauval.org/22/ced1e5b3b63f25cd8fea10e1318f73cc" in r.data
           and b"Video Ad (Demo)" not in r.data
-          and b"demo-badge" not in r.data)
+          and b"Demo Ad" not in r.data
+          and b"DEMO ad" not in r.data
+          and b"demo-badge" not in r.data
+          and r.data.count(b"ad-placeholder") == 3)
+    check("balance display shows full precision, trimmed",
+          adearn.usd_str(0) == "$0.00"
+          and adearn.usd_str(15) == "$0.0015"
+          and adearn.usd_str(30) == "$0.003"
+          and adearn.usd_str(100) == "$0.01"
+          and adearn.usd_str(50000) == "$5.00")
 
     print("== 18. Ad tokens: replay, cross-user and early complete all fail ==")
     client.get("/logout")
@@ -855,6 +871,25 @@ def main():
     skips = con.execute("SELECT COUNT(*) c FROM ad_skips").fetchone()["c"]
     con.close()
     check("one skip recorded", skips == 1, f"skips={skips}")
+    # One ad at a time: parallel starts are rejected server-side.
+    r = client.post("/ads/start", json={"slot": "demo-1"})
+    check("concurrency: first start ok", r.status_code == 200 and r.get_json()["ok"])
+    first_token = r.get_json()["token"]
+    r = client.post("/ads/start", json={"slot": "demo-2"})
+    check("concurrency: parallel start rejected",
+          r.status_code == 429 and not r.get_json()["ok"])
+    r = client.post("/ads/skip", json={"slot": "demo-1"})
+    check("concurrency: skip frees the slot", r.status_code == 200)
+    r = client.post("/ads/start", json={"slot": "demo-2"})
+    check("concurrency: start after skip ok",
+          r.status_code == 200 and r.get_json()["ok"])
+    con = db()
+    con.execute("UPDATE ad_tokens SET started_at = ? WHERE token = ?",
+                (time.time() - 15, first_token))
+    con.commit()
+    con.close()
+    r = client.post("/ads/complete", json={"token": first_token})
+    check("concurrency: skipped token cannot be claimed", r.status_code == 400)
     r = client.get("/admin/analytics")
     check("non-admin analytics -> 403", r.status_code == 403)
     login(client, "admin", ADMIN_PASS)

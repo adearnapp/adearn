@@ -27,9 +27,9 @@ PAYOUT METHODS (international, grouped by country):
   International: PayPal / Payoneer (email)
 Admin pays manually, then marks Paid.
 
-ADS: demo placeholder ads only, clearly marked "DEMO AD".
+ADS: real in-card Adsterra Display Banner 300x250 (Zone 32838345) in
+all three ad cards — ads only inside the card, never on the screen.
 Google AdSense is deliberately NOT used (it bans paying users to watch ads).
-See templates/ads.html for the ONE commented Monetag/Adsterra integration point.
 """
 import os
 import re
@@ -785,6 +785,21 @@ def ads_start():
                 "error": translate("err_ad_limit"),
             }
         ), 429
+    db = get_db()
+    # One ad at a time: a still-running token blocks a parallel start,
+    # so the three cards cannot be farmed in a single 10-second window.
+    running = db.execute(
+        """SELECT 1 FROM ad_tokens
+           WHERE user_id = ? AND used = 0 AND started_at > ?""",
+        (user["id"], time.time() - AD_WATCH_SECONDS),
+    ).fetchone()
+    if running:
+        return jsonify({"ok": False, "error": translate("err_ad_busy")}), 429
+    # Starting a new ad voids any older unclaimed token (no banking).
+    db.execute(
+        "UPDATE ad_tokens SET used = 1 WHERE user_id = ? AND used = 0",
+        (user["id"],),
+    )
     # Server-side token: stored in the ad_tokens table, never in a cookie,
     # so an old token cannot be replayed (see /ads/complete).
     token = secrets.token_urlsafe(32)
@@ -905,6 +920,11 @@ def ads_skip():
     db.execute(
         "INSERT INTO ad_skips (user_id, slot, skipped_at) VALUES (?, ?, ?)",
         (user["id"], slot, utcnow_iso()),
+    )
+    # Skipping voids the running token — it can no longer be claimed.
+    db.execute(
+        "UPDATE ad_tokens SET used = 1 WHERE user_id = ? AND slot = ? AND used = 0",
+        (user["id"], slot),
     )
     db.commit()
     return jsonify({"ok": True})
