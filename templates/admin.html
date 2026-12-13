@@ -6,6 +6,8 @@
   <h1>{{ t('admin_title') }}</h1>
 </div>
 
+<a class="btn" href="{{ url_for('admin_analytics') }}" style="margin-bottom:12px;">📊 Analytics — ads aur paisa ka hisaab</a>
+
 <section class="stat-grid">
   <div class="stat"><h2>{{ t('stat_users') }}</h2><div class="big-num">{{ stats.total_users }}</div></div>
   <div class="stat"><h2>{{ t('stat_ad_views') }}</h2><div class="big-num">{{ stats.total_ad_views }}</div></div>

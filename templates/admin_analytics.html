@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Analytics — AdEarn{% endblock %}
+{% block content %}
+<div class="subhead">
+  <a class="back" href="{{ url_for('admin') }}">←</a>
+  <h1>📊 Analytics</h1>
+</div>
+
+<section class="card gold-border">
+  <h2 class="center">💰 Paisa — hamara hisaab</h2>
+  <div class="split">
+    <div class="cell">
+      <div class="lbl">Ad revenue (network se mila)</div>
+      <div class="val gold-text">${{ "%.2f"|format(stats.revenue_units / 10000) }}</div>
+    </div>
+    <div class="cell">
+      <div class="lbl">Users ko bheja (paid)</div>
+      <div class="val">${{ "%.2f"|format(stats.total_paid_units / 10000) }}</div>
+    </div>
+    <div class="cell">
+      <div class="lbl">Profit</div>
+      <div class="val" style="color: {{ '#2e7d32' if stats.profit_units >= 0 else '#c62828' }}">${{ "%.2f"|format(stats.profit_units / 10000) }}</div>
+    </div>
+  </div>
+  <p class="center muted" style="margin-top:8px;">Profit = ad revenue − users ko bheja gaya paisa. Asli ad network (Monetag/Adsterra) lagne tak revenue $0 hai, is liye profit abhi negative dikhega — ye demo phase ki sachai hai.</p>
+</section>
+
+<section class="stat-grid">
+  <div class="stat"><h2>Total Users</h2><div class="big-num">{{ stats.total_users }}</div></div>
+  <div class="stat"><h2>Ads Dekhe</h2><div class="big-num">{{ stats.total_views }}</div></div>
+  <div class="stat"><h2>Ads Skip Kiye</h2><div class="big-num">{{ stats.total_skips }}</div></div>
+  <div class="stat"><h2>Skip Rate</h2><div class="big-num">{{ stats.skip_rate }}%</div></div>
+  <div class="stat"><h2>Aaj Dekhe</h2><div class="big-num">{{ stats.views_today }}</div></div>
+  <div class="stat"><h2>Aaj Skip</h2><div class="big-num">{{ stats.skips_today }}</div></div>
+  <div class="stat"><h2>Signups (7 din)</h2><div class="big-num">{{ stats.signups_7d }}</div></div>
+  <div class="stat"><h2>Users ka balance (dena hai)</h2><div class="big-num">${{ "%.2f"|format(stats.liability_units / 10000) }}</div></div>
+  <div class="stat"><h2>Pending Payouts</h2><div class="big-num">{{ stats.pending_count }} (${{ "%.2f"|format(stats.pending_units / 10000) }})</div></div>
+</section>
+
+<section class="form-card">
+  <h2>📅 Aakhri 7 din</h2>
+  <table class="tbl">
+    <tr><th>Date</th><th>Dekhe</th><th>Skip</th><th>Signups</th></tr>
+    {% for d in daily %}
+    <tr><td>{{ d.date }}</td><td>{{ d.views }}</td><td>{{ d.skips }}</td><td>{{ d.signups }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section class="form-card">
+  <h2>🏆 Top users (ads dekhe)</h2>
+  {% if top_users %}
+  <table class="tbl">
+    <tr><th>User</th><th>Dekhe</th><th>Skip</th><th>Balance</th></tr>
+    {% for u in top_users %}
+    <tr><td>{{ u.username }}</td><td>{{ u.ads_watched }}</td><td>{{ u.skips }}</td><td>${{ "%.2f"|format(u.balance_units / 10000) }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">Abhi koi user nahi.</p>
+  {% endif %}
+</section>
+
+<section class="form-card">
+  <h2>💸 Pending payouts — users ko paisa bhejna hai</h2>
+  {% if pending_payouts %}
+  <table class="tbl">
+    <tr><th>User</th><th>Method</th><th>Contact</th><th>Amount</th><th>Action</th></tr>
+    {% for p in pending_payouts %}
+    <tr>
+      <td>{{ p.username }}</td>
+      <td>{{ methods[p.method][0] if p.method in methods else p.method.title() }}</td>
+      <td>{{ p.contact_masked }}</td>
+      <td>${{ "%.2f"|format(p.amount_units / 10000) }}</td>
+      <td>
+        <form method="post" action="{{ url_for('admin_payout_action', payout_id=p.id, action='paid') }}" style="display:inline">
+          <input type="hidden" name="next" value="{{ url_for('admin_analytics') }}">
+          <button class="btn btn-red btn-small" type="submit">✓ Paid</button>
+        </form>
+        <form method="post" action="{{ url_for('admin_payout_action', payout_id=p.id, action='rejected') }}" style="display:inline">
+          <input type="hidden" name="next" value="{{ url_for('admin_analytics') }}">
+          <button class="btn btn-grey btn-small" type="submit">✗ Reject</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="muted">Pehle user ko uske method par paisa bhejein (JazzCash/Easypaisa/PayPal…), phir “Paid” dabayein. Reject karne se balance wapas user ko mil jata hai. Contact yahan chhupa kar dikhaya gaya hai — poora number Admin page par hai.</p>
+  {% else %}
+  <p class="muted">Koi pending payout nahi.</p>
+  {% endif %}
+</section>
+
+<section class="form-card">
+  <h2>📈 Ad revenue darj karein</h2>
+  <form method="post" action="{{ url_for('admin_revenue') }}">
+    <label>Amount ($)
+      <input type="number" name="amount" required min="0.01" step="0.01" placeholder="e.g. 12.50">
+    </label>
+    <label>Note
+      <input type="text" name="note" maxlength="200" placeholder="e.g. Monetag — Dec week 2">
+    </label>
+    <button class="btn" type="submit">Revenue Add Karein</button>
+  </form>
+  {% if revenue_rows %}
+  <table class="tbl" style="margin-top:12px;">
+    <tr><th>Date</th><th>Amount</th><th>Note</th></tr>
+    {% for r in revenue_rows %}
+    <tr><td>{{ r.recorded_at[:10] }}</td><td>${{ "%.2f"|format(r.amount_units / 10000) }}</td><td>{{ r.note }}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</section>
+
+<a class="btn btn-grey" href="{{ url_for('admin') }}">← Admin page</a>
+{% endblock %}

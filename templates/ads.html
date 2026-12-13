@@ -62,6 +62,7 @@
       <button class="btn watch-btn" data-slot="{{ ad.slot }}">▶ {{ t('watch_ad_btn') }}</button>
       <span class="timer" style="display:none"></span>
       <button class="btn btn-red claim-btn" data-slot="{{ ad.slot }}" style="display:none">✓ {{ t('claim_btn') }}</button>
+      <button class="btn btn-grey skip-btn" data-slot="{{ ad.slot }}" style="display:none">⏭ {{ t('skip_ad') }}</button>
     </div>
     <p class="ad-status"></p>
   </div>
@@ -81,6 +82,7 @@ const T = {
   complete: {{ t('ad_complete')|tojson }},
   watch: {{ ('▶ ' + t('watch_ad_btn'))|tojson }},
   next: {{ ('▶ ' + t('next_ad'))|tojson }},
+  skipped: {{ t('ad_skipped')|tojson }},
   error: 'Error — try again.'
 };
 document.getElementById('watch-now-btn').addEventListener('click', function () {
@@ -115,6 +117,22 @@ document.querySelectorAll('.watch-btn').forEach(function (btn) {
     var left = data.watch_seconds;
     timerEl.style.display = 'inline-block';
     timerEl.textContent = left + 's';
+    var skipBtn = card.querySelector('.skip-btn');
+    skipBtn.style.display = 'block';
+    skipBtn.onclick = async function () {
+      clearInterval(activeTimer);
+      await fetch('/ads/skip', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({slot: slot})
+      });
+      timerEl.style.display = 'none';
+      claimBtn.style.display = 'none';
+      skipBtn.style.display = 'none';
+      statusEl.textContent = T.skipped;
+      btn.disabled = false;
+      btn.textContent = T.watch;
+    };
     var activeTimer = setInterval(function () {
       left -= 1;
       if (left <= 0) {
@@ -137,6 +155,7 @@ document.querySelectorAll('.watch-btn').forEach(function (btn) {
       if (d2.ok) {
         statusEl.textContent = '✓ Balance: $' + (d2.balance_units / 10000).toFixed(2) + ' — Ads: ' + d2.ads_watched;
         claimBtn.style.display = 'none';
+        skipBtn.style.display = 'none';
         btn.disabled = false;
         btn.textContent = T.next;
         document.getElementById('prog-ads').textContent = d2.ads_watched;
@@ -145,6 +164,7 @@ document.querySelectorAll('.watch-btn').forEach(function (btn) {
       } else {
         statusEl.textContent = d2.error || T.error;
         claimBtn.style.display = 'none';
+        skipBtn.style.display = 'none';
         btn.disabled = false;
         btn.textContent = T.watch;
       }
