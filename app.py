@@ -379,7 +379,19 @@ def balance_usd(user_id):
 
 
 def usd_str(units):
-    return f"${units / 10000:.2f}"
+    """Balance display: full precision, trailing zeros trimmed, at
+    least 2 decimals — so every ad's earning is visible instead of
+    rounding to $0.00 ($0.00, $0.0015, $0.003, $1.50, $5.00)."""
+    s = f"{units / 10000:.4f}".rstrip("0")
+    whole, _, frac = s.partition(".")
+    if len(frac) < 2:
+        frac = frac.ljust(2, "0")
+    return f"${whole}.{frac}"
+
+
+@app.template_filter("usd")
+def usd_filter(units):
+    return usd_str(units)
 
 
 def referral_count(user_id):
@@ -724,25 +736,17 @@ def language():
 
 
 # ---------------------------------------------------------------- watch ads
-DEMO_ADS = [
-    {
-        "slot": "demo-1",
-        "title": "Demo Ad 1 — Mobile Shop",
-        "text": "Naya mobile, behtareen qeemat par! Ye ek DEMO ad hai.",
-        "color": "#1565c0",
-    },
-    {
-        "slot": "demo-2",
-        "title": "Demo Ad 2 — Chai Brand",
-        "text": "Subah ki chai, din bhar ki taazgi! Ye ek DEMO ad hai.",
-        "color": "#00897b",
-    },
-    {
-        "slot": "demo-3",
-        "title": "Demo Ad 3 — Online Course",
-        "text": "Web development seekhein, ghar baithe! Ye ek DEMO ad hai.",
-        "color": "#6a1b9a",
-    },
+# Real ad slots — Adsterra Display Banner 300x250 (Zone 32838345).
+# Adsterra allows only one 300x250 unit per website, so all three
+# cards carry the same unit code. Slot ids stay "demo-N" (stored in
+# ad_tokens/ad_views history).
+AD_SLOTS = [
+    {"slot": "demo-1", "color": "#1565c0",
+     "key": "ced1e5b3b63f25cd8fea10e1318f73cc"},
+    {"slot": "demo-2", "color": "#00897b",
+     "key": "ced1e5b3b63f25cd8fea10e1318f73cc"},
+    {"slot": "demo-3", "color": "#6a1b9a",
+     "key": "ced1e5b3b63f25cd8fea10e1318f73cc"},
 ]
 
 
@@ -754,7 +758,7 @@ def ads():
     return render_template(
         "ads.html",
         user=user,
-        demo_ads=DEMO_ADS,
+        demo_ads=AD_SLOTS,
         watch_seconds=AD_WATCH_SECONDS,
         daily_limit=DAILY_AD_LIMIT,
         views_today=ad_views_today(user["id"]),
@@ -772,7 +776,7 @@ def ads_start():
     user = current_user()
     data = request.get_json(silent=True) or {}
     slot = data.get("slot", "")
-    if slot not in {a["slot"] for a in DEMO_ADS}:
+    if slot not in {a["slot"] for a in AD_SLOTS}:
         return jsonify({"ok": False, "error": translate("err_ad_slot")}), 400
     if ad_views_today(user["id"]) >= DAILY_AD_LIMIT:
         return jsonify(
@@ -817,7 +821,7 @@ def ads_complete():
         if row["used"]:
             db.execute("ROLLBACK")
             return jsonify({"ok": False, "error": translate("err_ad_used")}), 400
-        if row["slot"] not in {a["slot"] for a in DEMO_ADS}:
+        if row["slot"] not in {a["slot"] for a in AD_SLOTS}:
             db.execute("ROLLBACK")
             return jsonify({"ok": False, "error": translate("err_ad_slot")}), 400
         elapsed = time.time() - float(row["started_at"])
@@ -895,7 +899,7 @@ def ads_skip():
     user = current_user()
     data = request.get_json(silent=True) or {}
     slot = data.get("slot", "")
-    if slot not in {a["slot"] for a in DEMO_ADS}:
+    if slot not in {a["slot"] for a in AD_SLOTS}:
         return jsonify({"ok": False, "error": translate("err_ad_slot")}), 400
     db = get_db()
     db.execute(
