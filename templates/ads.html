@@ -52,11 +52,20 @@
 <div id="ads-list">
   {% for ad in demo_ads %}
   <div class="ad-card" data-slot="{{ ad.slot }}">
-    <span class="demo-badge">{{ t('demo_ad') }}</span>
     <h2>{{ ad.title }}</h2>
     <p class="muted">{{ ad.text }}</p>
     <div class="ad-body" style="background: {{ ad.color }}22">
-      <span class="ad-play">▶ Video Ad (Demo)</span>
+      <!-- Adsterra Display Banner 300x250 (Zone 32838345) — real in-card ad. -->
+      <script>
+        atOptions = {
+          'key' : 'ced1e5b3b63f25cd8fea10e1318f73cc',
+          'format' : 'iframe',
+          'height' : 250,
+          'width' : 300,
+          'params' : {}
+        };
+      </script>
+      <script data-cfasync="false" src="https://bauval.org/22/ced1e5b3b63f25cd8fea10e1318f73cc"></script>
     </div>
     <div class="ad-actions">
       <button class="btn watch-btn" data-slot="{{ ad.slot }}">▶ {{ t('watch_ad_btn') }}</button>
