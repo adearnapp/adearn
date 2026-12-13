@@ -6,7 +6,7 @@
     <img src="{{ url_for('static', filename='img/coins.webp') }}" alt="Gold coins">
     <div class="amount">
       <div class="lbl">{{ t('total_balance') }}</div>
-      <div class="big">${{ "%.2f"|format(balance_units / 10000) }}</div>
+      <div class="big">{{ balance_units|usd }}</div>
       <div class="sub">{{ t('ads_count', n=ads_watched) }}</div>
     </div>
   </div>
