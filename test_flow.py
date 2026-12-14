@@ -173,17 +173,9 @@ def main():
         assert_no_rate_text(f"{page}", r.data)
 
     print("== 2. Login-gated pages redirect when logged out ==")
-    for page in ("/settings", "/language", "/wallet", "/referrals"):
+    for page in ("/ads", "/settings", "/language", "/wallet", "/referrals"):
         r = client.get(page, follow_redirects=False)
         check(f"{page} -> login", r.status_code == 302 and "/login" in r.headers["Location"], page)
-    r = client.get("/ads")
-    check("/ads public for guests, real ad iframes visible",
-          r.status_code == 200
-          and b"ad.a-ads.com/2465518/?size=300x250" in r.data
-          and b"ad.a-ads.com/2465520/?size=300x250" in r.data
-          and b"ad.a-ads.com/2465521/?size=300x250" in r.data)
-    r = client.post("/ads/start", json={"slot": "demo-1"}, follow_redirects=False)
-    check("guest cannot start an ad", r.status_code == 302 and "/login" in r.headers["Location"])
 
     print("== 3. Register user A (alice) ==")
     register(client, "alice", "alice@test.com")

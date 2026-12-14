@@ -748,24 +748,22 @@ AD_SLOTS = [
 
 
 @app.route("/ads")
+@login_required
 def ads():
-    # Public page (Sir, 14 Dec 2026): visitors must SEE real ads in the
-    # cards before signing up, or nobody trusts the site. Watching and
-    # claiming still require login (/ads/start etc. stay login-gated).
+    # Login-gated (Sir, 14 Dec 2026): no ads before login.
     user = current_user()
     show_payout_rules = session.pop("show_payout_rules", False)
-    uid = user["id"] if user else None
     return render_template(
         "ads.html",
         user=user,
-        logged_in=bool(user),
+        logged_in=True,
         demo_ads=AD_SLOTS,
         watch_seconds=AD_WATCH_SECONDS,
         daily_limit=DAILY_AD_LIMIT,
-        views_today=ad_views_today(uid) if uid else 0,
-        ads_watched=ads_watched(uid) if uid else 0,
-        ads_available=ads_available(uid) if uid else len(AD_SLOTS),
-        balance_units=balance_units(uid) if uid else 0,
+        views_today=ad_views_today(user["id"]),
+        ads_watched=ads_watched(user["id"]),
+        ads_available=ads_available(user["id"]),
+        balance_units=balance_units(user["id"]),
         rs_per_usd=RS_PER_USD,
         show_payout_rules=show_payout_rules,
     )
