@@ -129,7 +129,7 @@ def _security_headers(resp):
         "Content-Security-Policy",
         "default-src 'self'; script-src 'self' 'unsafe-inline' https:; "
         "style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; "
-        "frame-src https:; connect-src 'self'; object-src 'none'; "
+        "frame-src https:; connect-src 'self' https:; object-src 'none'; "
         "base-uri 'self'; form-action 'self'",
     )
     return resp
