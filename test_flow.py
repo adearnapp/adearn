@@ -637,6 +637,7 @@ def main():
           and b"ad.a-ads.com/2465518/?size=300x250" in r.data
           and b"ad.a-ads.com/2465520/?size=300x250" in r.data
           and b"ad.a-ads.com/2465521/?size=300x250" in r.data
+          and r.data.count(b"puzzled-society.com") == 3
           and b"bauval.org" not in r.data
           and b"Video Ad (Demo)" not in r.data
           and b"Demo Ad" not in r.data

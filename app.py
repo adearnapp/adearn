@@ -736,14 +736,19 @@ def language():
 
 
 # ---------------------------------------------------------------- watch ads
-# Real ad slots — A-Ads banner 300x250, one separate unit per card
-# (units created 14 Dec 2026; Adsterra banner removed — no fill and
-# its terms bar incentivized traffic). Slot ids stay "demo-N"
-# (stored in ad_tokens/ad_views history).
+# Real ad slots — HilltopAds MultiTag Banner 300x250 + A-Ads banner
+# 300x250, one separate unit of each per card (created 14 Dec 2026;
+# Adsterra removed — no fill, terms bar incentivized traffic).
+# HilltopAds note: mobile = banner only, desktop = banner + pops
+# (Sir approved 14 Dec 2026). Slot ids stay "demo-N" (stored in
+# ad_tokens/ad_views history).
 AD_SLOTS = [
-    {"slot": "demo-1", "color": "#1565c0", "aads": "2465518"},
-    {"slot": "demo-2", "color": "#00897b", "aads": "2465520"},
-    {"slot": "demo-3", "color": "#6a1b9a", "aads": "2465521"},
+    {"slot": "demo-1", "color": "#1565c0", "aads": "2465518",
+     "hilltop": "//puzzled-society.com/bYX.V/sld/G-lf0/Y/W/cd/lg0mYNW_ctt3Uel0u/ZGDHcy/KcVJ/w7nWDbUX5fN_jQc/x_Nnjc8F0eMVvYqH4dM7SM"},
+    {"slot": "demo-2", "color": "#00897b", "aads": "2465520",
+     "hilltop": "//puzzled-society.com/bYX.V/sld/G-lf0/Y/W/cd/kZc9Qk0U/ZGDHcy/KcVJ/w7nWDbUX5fN_jQc/x_Nnjc8F0eMVvYqH4dM7SM"},
+    {"slot": "demo-3", "color": "#6a1b9a", "aads": "2465521",
+     "hilltop": "//puzzled-society.com/bYX.V/sld/G-lf0/Y/W/cd/TeemV9BuSZeUMlQkUPlTYck3VMVjwgH5JNlDPUDt/NjzBccyFOIDeky0SOJQL"},
 ]
 
 
