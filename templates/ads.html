@@ -72,6 +72,7 @@
 {% block scripts %}
 <script>
 const WATCH_SECONDS = {{ watch_seconds }};
+const LOGGED_IN = {{ 'true' if logged_in else 'false' }};
 const T = {
   running: {{ t('ad_running')|tojson }},
   complete: {{ t('ad_complete')|tojson }},
@@ -100,6 +101,7 @@ function setWatchEnabled(enabled) {
 }
 document.querySelectorAll('.watch-btn').forEach(function (btn) {
   btn.addEventListener('click', async function () {
+    if (!LOGGED_IN) { window.location.href = '/login'; return; }
     var slot = btn.dataset.slot;
     var card = btn.closest('.ad-card');
     var timerEl = card.querySelector('.timer');
