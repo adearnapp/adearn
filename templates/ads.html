@@ -41,10 +41,8 @@
   <span><b>{{ t('tip') }}</b> {{ t('tip_text') }}</span>
 </div>
 
-<!-- Real ads: Adsterra Display Banner 300x250 inside each card
-     (never AdSense — it bans paying users to watch ads).
-     Adsterra allows one 300x250 unit per website, so all three
-     cards carry the same unit code (Zone 32838345). -->
+<!-- Real ads: A-Ads banner 300x250 inside each card, one separate
+     unit per card (never AdSense — it bans paying users to watch ads). -->
 
 <div id="ads-list">
   {% for ad in demo_ads %}
@@ -52,17 +50,8 @@
     <h2>{{ t('watch_ad_btn') }} {{ loop.index }}</h2>
     <div class="ad-body" style="background: {{ ad.color }}22">
       <div class="ad-placeholder">{{ t('ad_label') }}</div>
-      <!-- Adsterra Display Banner 300x250 — real in-card ad, one unit per card. -->
-      <script>
-        atOptions = {
-          'key' : '{{ ad.key }}',
-          'format' : 'iframe',
-          'height' : 250,
-          'width' : 300,
-          'params' : {}
-        };
-      </script>
-      <script data-cfasync="false" src="https://bauval.org/22/{{ ad.key }}"></script>
+      <!-- A-Ads banner 300x250 — real in-card ad, one unit per card. -->
+      <iframe data-aa='{{ ad.aads }}' src='//ad.a-ads.com/{{ ad.aads }}/?size=300x250' scrolling='no' style='width:300px;height:250px;border:0;padding:0;overflow:hidden' allowtransparency='true'></iframe>
     </div>
     <div class="ad-actions">
       <button class="btn watch-btn" data-slot="{{ ad.slot }}">▶ {{ t('watch_ad_btn') }}</button>
