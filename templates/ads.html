@@ -41,8 +41,8 @@
   <span><b>{{ t('tip') }}</b> {{ t('tip_text') }}</span>
 </div>
 
-<!-- Real ads: A-Ads banner 300x250 inside each card, one separate
-     unit per card (never AdSense — it bans paying users to watch ads). -->
+{# Real ads inside each card, one separate unit per card
+   (never AdSense — it bans paying users to watch ads). #}
 
 <div id="ads-list">
   {% for ad in demo_ads %}
@@ -50,9 +50,8 @@
     <h2>{{ t('watch_ad_btn') }} {{ loop.index }}</h2>
     <div class="ad-body" style="background: {{ ad.color }}22">
       <div class="ad-placeholder">{{ t('ad_label') }}</div>
-      <!-- Real ads load ONLY after the Watch button is clicked
-           (Sir, 14 Dec 2026): HilltopAds MultiTag Banner 300x250 +
-           A-Ads banner 300x250, one separate unit of each per card. -->
+      {# Ads load ONLY after Watch click: HilltopAds primary,
+         A-Ads fallback, one separate unit of each per card. #}
       <div class="ad-slot" data-hilltop="{{ ad.hilltop }}" data-aads="{{ ad.aads }}"></div>
     </div>
     <div class="ad-actions">
@@ -100,18 +99,34 @@ function loadAd(card) {
   var slotEl = card.querySelector('.ad-slot');
   if (!slotEl) return;
   slotEl.innerHTML = '';
-  var s = document.createElement('script');
-  s.src = slotEl.dataset.hilltop;
-  s.async = true;
-  s.referrerPolicy = 'no-referrer-when-downgrade';
-  slotEl.appendChild(s);
+  // HilltopAds primary, inside a sandboxed iframe so ad code cannot
+  // touch this page, cookies or account actions.
   var f = document.createElement('iframe');
-  f.setAttribute('data-aa', slotEl.dataset.aads);
-  f.src = '//ad.a-ads.com/' + slotEl.dataset.aads + '/?size=300x250';
+  f.sandbox = 'allow-scripts allow-popups allow-popups-to-escape-sandbox';
   f.scrolling = 'no';
   f.style.cssText = 'width:300px;height:250px;border:0;padding:0;overflow:hidden';
-  f.allowTransparency = true;
+  f.srcdoc = '<!DOCTYPE html><html><head><meta charset="utf-8"></head>' +
+    '<body style="margin:0;padding:0;text-align:center">' +
+    '<script>(function(izis){var d=document,s=d.createElement("script"),' +
+    'l=d.currentScript||d.scripts[d.scripts.length-1];s.settings=izis||{};' +
+    's.src="' + slotEl.dataset.hilltop + '";s.async=true;' +
+    's.referrerPolicy="no-referrer-when-downgrade";' +
+    'l.parentNode.insertBefore(s,l);})({})<\/script></body></html>';
   slotEl.appendChild(f);
+  // A-Ads fallback only if HilltopAds frame fails to load in 3s.
+  var loaded = false;
+  f.addEventListener('load', function () { loaded = true; });
+  setTimeout(function () {
+    if (loaded || !slotEl.contains(f)) return;
+    var a = document.createElement('iframe');
+    a.setAttribute('data-aa', slotEl.dataset.aads);
+    a.src = '//ad.a-ads.com/' + slotEl.dataset.aads + '/?size=300x250';
+    a.scrolling = 'no';
+    a.style.cssText = 'width:300px;height:250px;border:0;padding:0;overflow:hidden';
+    a.allowTransparency = true;
+    slotEl.innerHTML = '';
+    slotEl.appendChild(a);
+  }, 3000);
 }
 function setWatchEnabled(enabled) {
   document.querySelectorAll('.watch-btn').forEach(function (b) {
@@ -128,12 +143,20 @@ document.querySelectorAll('.watch-btn').forEach(function (btn) {
     var statusEl = card.querySelector('.ad-status');
     setWatchEnabled(false);
     btn.textContent = T.running;
-    var res = await fetch('/ads/start', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({slot: slot})
-    });
-    var data = await res.json();
+    var data;
+    try {
+      var res = await fetch('/ads/start', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({slot: slot})
+      });
+      data = await res.json();
+    } catch (e) {
+      statusEl.textContent = T.error;
+      setWatchEnabled(true);
+      btn.textContent = T.watch;
+      return;
+    }
     if (!data.ok) {
       statusEl.textContent = data.error || T.error;
       setWatchEnabled(true);
@@ -165,6 +188,7 @@ document.querySelectorAll('.watch-btn').forEach(function (btn) {
       btn.textContent = T.watch;
     };
     var activeTimer = setInterval(function () {
+      if (document.hidden) return;
       left -= 1;
       if (left <= 0) {
         clearInterval(activeTimer);
