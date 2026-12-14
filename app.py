@@ -91,6 +91,19 @@ app.config["SESSION_COOKIE_SECURE"] = os.environ.get("ADEARN_SECURE_COOKIES", "1
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
 
+def csrf_token():
+    tok = session.get("csrf_token")
+    if not tok:
+        tok = secrets.token_urlsafe(32)
+        session["csrf_token"] = tok
+    return tok
+
+
+@app.context_processor
+def _inject_csrf():
+    return {"csrf_token": csrf_token}
+
+
 @app.before_request
 def _csrf_origin_check():
     """Block cross-origin POSTs (ad creatives run sandboxed with an
@@ -101,6 +114,10 @@ def _csrf_origin_check():
             from urllib.parse import urlparse
             if urlparse(origin).netloc != request.host:
                 return jsonify({"ok": False, "error": "Forbidden"}), 403
+        sent = request.headers.get("X-CSRFToken") or request.form.get("csrf_token")
+        expected = session.get("csrf_token")
+        if expected and sent != expected:
+            return jsonify({"ok": False, "error": "Forbidden"}), 403
 
 
 @app.after_request
@@ -187,7 +204,8 @@ def client_ip():
 
 def get_db():
     if "db" not in g:
-        g.db = sqlite3.connect(DB_PATH)
+        g.db = sqlite3.connect(DB_PATH, timeout=30)
+        g.db.execute("PRAGMA busy_timeout = 30000")
         g.db.row_factory = sqlite3.Row
     return g.db
 
@@ -201,7 +219,9 @@ def close_db(exc=None):
 
 def init_db():
     """Create tables (if missing) and seed the admin account (if missing)."""
-    db = sqlite3.connect(DB_PATH)
+    db = sqlite3.connect(DB_PATH, timeout=30)
+    db.execute("PRAGMA busy_timeout = 30000")
+    db.execute("PRAGMA journal_mode = WAL")
     db.executescript(
         """
         CREATE TABLE IF NOT EXISTS users (
@@ -312,7 +332,7 @@ def init_db():
     if row is None:
         code = new_referral_code(db)
         db.execute(
-            """INSERT INTO users (username, email, email_norm, password_hash,
+            """INSERT OR IGNORE INTO users (username, email, email_norm, password_hash,
                                   referral_code, referred_by, is_admin,
                                   created_at)
                VALUES (?, ?, ?, ?, ?, NULL, 1, ?)""",
@@ -706,7 +726,7 @@ def login():
     return render_template("login.html", error=error, user=current_user())
 
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
     lang = session.get("lang")
     session.clear()
@@ -1392,6 +1412,9 @@ def admin_revenue():
 @admin_required
 def admin_change_password():
     user = current_user()
+    current_pass = request.form.get("current_password") or ""
+    if not check_password_hash(user["password_hash"], current_pass):
+        return redirect(url_for("admin"))
     new_pass = request.form.get("new_password") or ""
     if len(new_pass) < 6:
         return redirect(url_for("admin"))
@@ -1404,9 +1427,29 @@ def admin_change_password():
     return redirect(url_for("admin"))
 
 
+@app.route("/healthz")
+def healthz():
+    try:
+        get_db().execute("SELECT 1")
+        return jsonify({"ok": True})
+    except Exception:
+        return jsonify({"ok": False}), 500
+
+
+@app.errorhandler(404)
+def _not_found(e):
+    return render_template("login.html", error=None, user=current_user()), 404
+
+
+@app.errorhandler(500)
+def _server_error(e):
+    return jsonify({"ok": False, "error": "Server error"}), 500
+
+
 # ---------------------------------------------------------------- run
+init_db()
+
 if __name__ == "__main__":
-    init_db()
     port = int(os.environ.get("PORT", "5000"))
     print(f"AdEarn running on 0.0.0.0:{port}")
     app.run(host="0.0.0.0", port=port, debug=False)

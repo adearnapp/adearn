@@ -9,4 +9,4 @@ COPY templates/ templates/
 COPY static/ static/
 ENV PORT=7860
 EXPOSE 7860
-CMD ["python", "app.py"]
+CMD ["gunicorn", "--bind", "0.0.0.0:7860", "--workers", "2", "--threads", "4", "--timeout", "60", "app:app"]

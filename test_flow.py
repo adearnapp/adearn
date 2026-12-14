@@ -46,6 +46,19 @@ if os.path.exists("/tmp/test_adearn.db"):
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import app as adearn  # noqa: E402
 
+# Test client: attach the session CSRF token to every POST, like a browser.
+from flask.testing import FlaskClient as _FC
+_orig_post = _FC.post
+def _post_with_csrf(self, *args, **kwargs):
+    with self.session_transaction() as sess:
+        tok = sess.get("csrf_token")
+    if tok:
+        headers = dict(kwargs.get("headers") or {})
+        headers.setdefault("X-CSRFToken", tok)
+        kwargs["headers"] = headers
+    return _orig_post(self, *args, **kwargs)
+_FC.post = _post_with_csrf
+
 PASS = []
 
 
@@ -202,7 +215,7 @@ def main():
 
     print("== 5. Referral bonus: $0 at 10 bare signups, $1.00 at 5th ACTIVE, $2.00 at 10th ACTIVE ==")
     for i in range(1, 11):
-        client.get("/logout")
+        client.post("/logout")
         register(client, f"friend{i}", f"friend{i}@test.com", ref_code=ref_code)
     check("no bonus at 10 bare signups", bonus_units("alice") == 0, f"{bonus_units('alice')} units")
     login(client, "alice")
@@ -211,7 +224,7 @@ def main():
     check("referrals lists friends as not active yet", b"no ad watched yet" in r.data)
     # Friends become ACTIVE one by one (each watches 1 ad).
     for i in range(1, 11):
-        client.get("/logout")
+        client.post("/logout")
         login(client, f"friend{i}")
         watch_ads(client, 1)
         if i == 4:
@@ -286,7 +299,7 @@ def main():
     con.close()
 
     print("== 8. Bob: $4.9995 (3,333 ads) blocked; $5.001 (3,334) blocked, 0 referrals ==")
-    client.get("/logout")
+    client.post("/logout")
     register(client, "bob", "bob@test.com")
     watch_ads(client, 3333)
     check("3,333 ads = 49,995 units", balance_units("bob") == 49995)
@@ -314,7 +327,7 @@ def main():
     check("no payout row created for bob", n == 0)
 
     print("== 9. Eve: $5.00 from 25 ACTIVE referrals but 0 ads watched = blocked ==")
-    client.get("/logout")
+    client.post("/logout")
     register(client, "eve", "eve@test.com")
     con = db()
     eve_code = con.execute(
@@ -322,13 +335,13 @@ def main():
     ).fetchone()["referral_code"]
     con.close()
     for i in range(1, 26):
-        client.get("/logout")
+        client.post("/logout")
         register(client, f"evefriend{i}", f"evefriend{i}@test.com", ref_code=eve_code)
     check("no bonus at 25 bare signups", bonus_units("eve") == 0,
           f"{bonus_units('eve')} units")
     # Each friend watches 1 ad -> becomes ACTIVE -> bonus accrues.
     for i in range(1, 26):
-        client.get("/logout")
+        client.post("/logout")
         login(client, f"evefriend{i}")
         watch_ads(client, 1)
     check("25 active referrals = $5.00 total bonus (50,000 units)", bonus_units("eve") == 50000,
@@ -364,7 +377,7 @@ def main():
     con.close()
 
     print("== 10. Low balance: Carol (10 ads) cannot request payout ==")
-    client.get("/logout")
+    client.post("/logout")
     register(client, "carol", "carol@test.com")
     watch_ads(client, 10)
     r = client.post(
@@ -422,7 +435,7 @@ def main():
     check("non-admin /admin -> 403", r.status_code == 403)
 
     print("== 12. Admin sees request and marks it Paid ==")
-    client.get("/logout")
+    client.post("/logout")
     login(client, "admin", ADMIN_PASS)
     r = client.get("/admin")
     check("admin page shows alice payout", b"03001234567" in r.data)
@@ -437,7 +450,7 @@ def main():
     ).fetchone()["status"]
     con.close()
     check("payout status = paid", st == "paid")
-    client.get("/logout")
+    client.post("/logout")
     login(client, "alice")
     r = client.get("/wallet")
     check("alice wallet shows Paid", b"Paid" in r.data)
@@ -461,10 +474,10 @@ def main():
           f"{p2['method']} / {p2['contact']}")
     p2_id = p2["id"]
     con.close()
-    client.get("/logout")
+    client.post("/logout")
     login(client, "admin", ADMIN_PASS)
     client.post(f"/admin/payout/{p2_id}/rejected", follow_redirects=True)
-    client.get("/logout")
+    client.post("/logout")
     login(client, "alice")
     r = client.get("/wallet")
     check("rejected payout refunded ($5.00 back)", b"$5.00" in r.data)
@@ -489,7 +502,7 @@ def main():
     check("payoneer method+email stored", p3["method"] == "payoneer" and p3["contact"] == "alice@payoneer.com",
           f"{p3['method']} / {p3['contact']}")
     con.close()
-    client.get("/logout")
+    client.post("/logout")
     login(client, "admin", ADMIN_PASS)
     r = client.post(f"/admin/payout/{p3['id']}/paid", follow_redirects=True)
     check("payoneer mark paid ok", r.status_code == 200)
@@ -504,7 +517,7 @@ def main():
     old_limit = adearn.DAILY_AD_LIMIT
     adearn.DAILY_AD_LIMIT = 3
     try:
-        client.get("/logout")
+        client.post("/logout")
         register(client, "dave", "dave@test.com")
         watch_ads(client, 3)
         r = client.post("/ads/start", json={"slot": "demo-1"})
@@ -513,7 +526,7 @@ def main():
         adearn.DAILY_AD_LIMIT = old_limit
 
     print("== 15. All 8 payout methods: invalid rejected, valid accepted, reject refunds ==")
-    client.get("/logout")
+    client.post("/logout")
     register(client, "ivan", "ivan@test.com")
     con = db()
     ivan_code = con.execute(
@@ -521,7 +534,7 @@ def main():
     ).fetchone()["referral_code"]
     con.close()
     for i in range(1, 26):
-        client.get("/logout")
+        client.post("/logout")
         register(client, f"ivanfriend{i}", f"ivanfriend{i}@test.com", ref_code=ivan_code)
         watch_ads(client, 1)  # register auto-logs in as the friend: 1 ad = active
     login(client, "ivan")
@@ -577,7 +590,7 @@ def main():
               f"{balance_units('ivan')} units")
 
     print("== 16. Rate is hidden in rendered pages (fresh user Frank) ==")
-    client.get("/logout")
+    client.post("/logout")
     register(client, "frank", "frank@test.com")
     for page in ("/", "/ads", "/wallet", "/referrals"):
         r = client.get(page)
@@ -615,7 +628,7 @@ def main():
     check("logged-out ?lang=hi stays English", b"Free Sign Up" in r.data)
     # Logout keeps the language (Roman Urdu user stays Roman Urdu).
     client.get("/?lang=ur")
-    client.get("/logout")
+    client.post("/logout")
     r = client.get("/")
     check("logout preserves language", b'lang="ur"' in r.data)
     login(client, "frank")
@@ -654,7 +667,7 @@ def main():
           and adearn.usd_str(50000) == "$5.00")
 
     print("== 18. Ad tokens: replay, cross-user and early complete all fail ==")
-    client.get("/logout")
+    client.post("/logout")
     register(client, "tess", "tess@test.com")
     r = client.post("/ads/start", json={"slot": "demo-1"})
     token = r.get_json()["token"]
@@ -676,7 +689,7 @@ def main():
     # Cross-user token: tess starts, uma completes with tess's token.
     r = client.post("/ads/start", json={"slot": "demo-1"})
     token2 = r.get_json()["token"]
-    client.get("/logout")
+    client.post("/logout")
     register(client, "uma", "uma@test.com")
     r = client.post("/ads/complete", json={"token": token2})
     check("cross-user token -> 400", r.status_code == 400)
@@ -689,14 +702,14 @@ def main():
         check("no ad_tokens in session", "ad_tokens" not in sess)
 
     print("== 19. Payout needs an ACTIVE referral, not a bare signup ==")
-    client.get("/logout")
+    client.post("/logout")
     register(client, "gwen", "gwen@test.com")
     con = db()
     gwen_code = con.execute(
         "SELECT referral_code FROM users WHERE username='gwen'"
     ).fetchone()["referral_code"]
     con.close()
-    client.get("/logout")
+    client.post("/logout")
     register(client, "gwenfriend", "gwenfriend@test.com", ref_code=gwen_code)
     login(client, "gwen")
     watch_ads(client, 3334)  # $5.001 from ads alone
@@ -711,10 +724,10 @@ def main():
     r = client.get("/referrals")
     check("gwen referrals shows Invites: 0 (inactive friend not counted)", b"Invites: 0" in r.data)
     check("gwen referrals lists friend as not active", b"no ad watched yet" in r.data)
-    client.get("/logout")
+    client.post("/logout")
     login(client, "gwenfriend")
     watch_ads(client, 1)  # friend becomes active -> gwen's referral counts
-    client.get("/logout")
+    client.post("/logout")
     login(client, "gwen")
     r = client.get("/referrals")
     check("gwen referrals shows Invites: 1 after friend watched", b"Invites: 1" in r.data)
@@ -727,7 +740,7 @@ def main():
 
     print("== 20. Signup IP cap: 11th account from one IP in 24h is blocked ==")
     for i in range(1, 12):
-        client.get("/logout")
+        client.post("/logout")
         r = client.post(
             "/register",
             data={"username": f"ipuser{i}", "email": f"ipuser{i}@test.com",
@@ -749,9 +762,9 @@ def main():
     check("only 10 accounts stored for that IP", n == 10, f"{n} stored")
 
     print("== 21. Gmail dots/+tags are the same account ==")
-    client.get("/logout")
+    client.post("/logout")
     register(client, "gmail1", "John.Doe+promo@gmail.com")
-    client.get("/logout")
+    client.post("/logout")
     r = client.post(
         "/register",
         data={"username": "gmail2", "email": "johndoe@gmail.com",
@@ -773,9 +786,9 @@ def main():
     r = login(client, "johndoe@gmail.com")
     check("login with dot-less gmail works", r.status_code == 302)
     # Non-gmail dots are NOT stripped: both variants are different accounts.
-    client.get("/logout")
+    client.post("/logout")
     register(client, "plain1", "jane.doe@example.com", ip="10.5.0.3")
-    client.get("/logout")
+    client.post("/logout")
     register(client, "plain2", "janedoe@example.com", ip="10.5.0.4")
     con = db()
     n = con.execute(
@@ -824,7 +837,7 @@ def main():
     check("banner shows only once", b"How Payout Works" not in r.data)
 
     print("== 24. Double payout submit creates only one payout row ==")
-    client.get("/logout")
+    client.post("/logout")
     register(client, "zoe", "zoe@test.com")
     con = db()
     zoe_code = con.execute(
@@ -832,7 +845,7 @@ def main():
     ).fetchone()["referral_code"]
     con.close()
     for i in range(1, 26):
-        client.get("/logout")
+        client.post("/logout")
         register(client, f"zoefriend{i}", f"zoefriend{i}@test.com", ref_code=zoe_code)
         watch_ads(client, 1)  # register auto-logs in: 1 ad = active
     check("zoe bonus $5.00 from 25 active referrals", bonus_units("zoe") == 50000,
