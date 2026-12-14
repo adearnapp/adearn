@@ -33,7 +33,7 @@
       <div class="val" id="prog-earned">{{ balance_units|usd }}</div>
     </div>
   </div>
-  <p class="center muted" style="margin-top:8px;">{{ t('today_watched') }}: <span id="today-count">{{ views_today }}</span> / {{ daily_limit }}</p>
+  <p class="center muted" style="margin-top:8px;">{{ t('today_watched') }}: <span id="today-count">{{ views_today }}</span></p>
 </section>
 
 <div class="info-row tip-row">
@@ -107,7 +107,7 @@ function loadAd(card) {
   s.async = true;
   s.referrerPolicy = 'no-referrer-when-downgrade';
   slotEl.appendChild(s);
-  // A-Ads fallback if HilltopAds rendered nothing within 2.5 seconds.
+  // A-Ads fallback if HilltopAds rendered nothing within 1.5 seconds.
   setTimeout(function () {
     var filled = false;
     slotEl.querySelectorAll('iframe, img, div, a').forEach(function (el) {
@@ -122,7 +122,7 @@ function loadAd(card) {
     a.allowTransparency = true;
     slotEl.innerHTML = '';
     slotEl.appendChild(a);
-  }, 2500);
+  }, 1500);
 }
 function setWatchEnabled(enabled) {
   document.querySelectorAll('.watch-btn').forEach(function (b) {
