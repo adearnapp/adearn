@@ -50,6 +50,19 @@
     <h2>{{ t('watch_ad_btn') }} {{ loop.index }}</h2>
     <div class="ad-body" style="background: {{ ad.color }}22">
       <div class="ad-placeholder">{{ t('ad_label') }}</div>
+      <!-- HilltopAds MultiTag Banner 300x250 — real in-card ad, one zone per card. -->
+      <script>
+      (function(izis){
+      var d = document,
+          s = d.createElement('script'),
+          l = d.currentScript || d.scripts[d.scripts.length - 1];
+      s.settings = izis || {};
+      s.src = "{{ ad.hilltop }}";
+      s.async = true;
+      s.referrerPolicy = 'no-referrer-when-downgrade';
+      l.parentNode.insertBefore(s, l);
+      })({})
+      </script>
       <!-- A-Ads banner 300x250 — real in-card ad, one unit per card. -->
       <iframe data-aa='{{ ad.aads }}' src='//ad.a-ads.com/{{ ad.aads }}/?size=300x250' scrolling='no' style='width:300px;height:250px;border:0;padding:0;overflow:hidden' allowtransparency='true'></iframe>
     </div>
