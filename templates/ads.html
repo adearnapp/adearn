@@ -107,7 +107,7 @@ function loadAd(card) {
   s.async = true;
   s.referrerPolicy = 'no-referrer-when-downgrade';
   slotEl.appendChild(s);
-  // A-Ads fallback if HilltopAds rendered nothing within 4 seconds.
+  // A-Ads fallback if HilltopAds rendered nothing within 2.5 seconds.
   setTimeout(function () {
     var filled = false;
     slotEl.querySelectorAll('iframe, img, div, a').forEach(function (el) {
@@ -122,7 +122,7 @@ function loadAd(card) {
     a.allowTransparency = true;
     slotEl.innerHTML = '';
     slotEl.appendChild(a);
-  }, 4000);
+  }, 2500);
 }
 function setWatchEnabled(enabled) {
   document.querySelectorAll('.watch-btn').forEach(function (b) {
