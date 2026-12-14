@@ -632,10 +632,12 @@ def main():
     check("home has NO screen ads (Monetag tag removed)", b"quge5.com/88/tag.min.js" not in r.data
           and b'data-zone="323766"' not in r.data)
     r = client.get("/ads")
-    check("ads page carries in-card Adsterra banner, no demo placeholder",
+    check("ads page carries in-card A-Ads banners, no demo placeholder",
           r.status_code == 200
-          and r.data.count(b"ced1e5b3b63f25cd8fea10e1318f73cc") == 6
-          and b"bauval.org/22/ced1e5b3b63f25cd8fea10e1318f73cc" in r.data
+          and b"ad.a-ads.com/2465518/?size=300x250" in r.data
+          and b"ad.a-ads.com/2465520/?size=300x250" in r.data
+          and b"ad.a-ads.com/2465521/?size=300x250" in r.data
+          and b"bauval.org" not in r.data
           and b"Video Ad (Demo)" not in r.data
           and b"Demo Ad" not in r.data
           and b"DEMO ad" not in r.data

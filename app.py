@@ -27,7 +27,7 @@ PAYOUT METHODS (international, grouped by country):
   International: PayPal / Payoneer (email)
 Admin pays manually, then marks Paid.
 
-ADS: real in-card Adsterra Display Banner 300x250 (Zone 32838345) in
+ADS: real in-card A-Ads banner 300x250 (separate unit per card) in
 all three ad cards — ads only inside the card, never on the screen.
 Google AdSense is deliberately NOT used (it bans paying users to watch ads).
 """
@@ -736,17 +736,14 @@ def language():
 
 
 # ---------------------------------------------------------------- watch ads
-# Real ad slots — Adsterra Display Banner 300x250 (Zone 32838345).
-# Adsterra allows only one 300x250 unit per website, so all three
-# cards carry the same unit code. Slot ids stay "demo-N" (stored in
-# ad_tokens/ad_views history).
+# Real ad slots — A-Ads banner 300x250, one separate unit per card
+# (units created 14 Dec 2026; Adsterra banner removed — no fill and
+# its terms bar incentivized traffic). Slot ids stay "demo-N"
+# (stored in ad_tokens/ad_views history).
 AD_SLOTS = [
-    {"slot": "demo-1", "color": "#1565c0",
-     "key": "ced1e5b3b63f25cd8fea10e1318f73cc"},
-    {"slot": "demo-2", "color": "#00897b",
-     "key": "ced1e5b3b63f25cd8fea10e1318f73cc"},
-    {"slot": "demo-3", "color": "#6a1b9a",
-     "key": "ced1e5b3b63f25cd8fea10e1318f73cc"},
+    {"slot": "demo-1", "color": "#1565c0", "aads": "2465518"},
+    {"slot": "demo-2", "color": "#00897b", "aads": "2465520"},
+    {"slot": "demo-3", "color": "#6a1b9a", "aads": "2465521"},
 ]
 
 
