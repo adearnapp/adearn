@@ -926,6 +926,20 @@ def main():
         r.headers.get("Location", ""),
     )
 
+    print("== 25. Ten watch cycles across all three cards ==")
+    cyc = adearn.app.test_client()
+    register(cyc, "cycle10", "cycle10@test.com")
+    slots = ["demo-1", "demo-2", "demo-3"]
+    prev_units = 0
+    for i in range(10):
+        last = watch_ads(cyc, 1, slot=slots[i % 3])
+        check(f"cycle {i + 1} claim ok, balance grew",
+              last["ok"] is True and last["balance_units"] > prev_units,
+              str(last))
+        prev_units = last["balance_units"]
+    r = cyc.get("/ads")
+    check("ads page still loads after 10 cycles", r.status_code == 200)
+
     print(f"\nALL {len(PASS)} CHECKS PASSED ✔")
     return 0
 
