@@ -99,25 +99,20 @@ function loadAd(card) {
   var slotEl = card.querySelector('.ad-slot');
   if (!slotEl) return;
   slotEl.innerHTML = '';
-  // HilltopAds primary, inside a sandboxed iframe so ad code cannot
-  // touch this page, cookies or account actions.
-  var f = document.createElement('iframe');
-  f.sandbox = 'allow-scripts allow-popups allow-popups-to-escape-sandbox';
-  f.scrolling = 'no';
-  f.style.cssText = 'width:300px;height:250px;border:0;padding:0;overflow:hidden';
-  f.srcdoc = '<!DOCTYPE html><html><head><meta charset="utf-8"></head>' +
-    '<body style="margin:0;padding:0;text-align:center">' +
-    '<script>(function(izis){var d=document,s=d.createElement("script"),' +
-    'l=d.currentScript||d.scripts[d.scripts.length-1];s.settings=izis||{};' +
-    's.src="' + slotEl.dataset.hilltop + '";s.async=true;' +
-    's.referrerPolicy="no-referrer-when-downgrade";' +
-    'l.parentNode.insertBefore(s,l);})({})<\/script></body></html>';
-  slotEl.appendChild(f);
-  // A-Ads fallback only if HilltopAds frame fails to load in 3s.
-  var loaded = false;
-  f.addEventListener('load', function () { loaded = true; });
+  // HilltopAds primary (direct embed — sandboxed frame stopped the
+  // creative rendering, verified on owner's laptop 14 Dec 2026).
+  var s = document.createElement('script');
+  s.src = slotEl.dataset.hilltop;
+  s.async = true;
+  s.referrerPolicy = 'no-referrer-when-downgrade';
+  slotEl.appendChild(s);
+  // A-Ads fallback if HilltopAds rendered nothing within 4 seconds.
   setTimeout(function () {
-    if (loaded || !slotEl.contains(f)) return;
+    var filled = false;
+    slotEl.querySelectorAll('iframe, img, div, a').forEach(function (el) {
+      if (el.offsetHeight > 50 && el.offsetWidth > 50) filled = true;
+    });
+    if (filled) return;
     var a = document.createElement('iframe');
     a.setAttribute('data-aa', slotEl.dataset.aads);
     a.src = '//ad.a-ads.com/' + slotEl.dataset.aads + '/?size=300x250';
@@ -126,7 +121,7 @@ function loadAd(card) {
     a.allowTransparency = true;
     slotEl.innerHTML = '';
     slotEl.appendChild(a);
-  }, 3000);
+  }, 4000);
 }
 function setWatchEnabled(enabled) {
   document.querySelectorAll('.watch-btn').forEach(function (b) {
