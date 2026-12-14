@@ -73,6 +73,7 @@
 {% block scripts %}
 <script>
 const WATCH_SECONDS = {{ watch_seconds }};
+const CSRF = {{ csrf_token()|tojson }};
 const LOGGED_IN = {{ 'true' if logged_in else 'false' }};
 const T = {
   running: {{ t('ad_running')|tojson }},
@@ -142,7 +143,7 @@ document.querySelectorAll('.watch-btn').forEach(function (btn) {
     try {
       var res = await fetch('/ads/start', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
         body: JSON.stringify({slot: slot})
       });
       data = await res.json();
@@ -172,7 +173,7 @@ document.querySelectorAll('.watch-btn').forEach(function (btn) {
       clearInterval(activeTimer);
       await fetch('/ads/skip', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
         body: JSON.stringify({slot: slot})
       });
       timerEl.style.display = 'none';
@@ -199,7 +200,7 @@ document.querySelectorAll('.watch-btn').forEach(function (btn) {
       claimBtn.disabled = true;
       var r2 = await fetch('/ads/complete', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
         body: JSON.stringify({token: token})
       });
       var d2 = await r2.json();

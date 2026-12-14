@@ -20,6 +20,6 @@
   <div class="kv"><span>{{ t('ads_watched') }}</span><b>{{ ads_watched }}</b></div>
 </section>
 
-<a class="btn btn-red" href="{{ url_for('logout') }}">↩ {{ t('nav_logout') }}</a>
+<form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-red" type="submit" style="width:100%">↩ {{ t('nav_logout') }}</button></form>
 <a class="btn btn-grey" href="{{ url_for('index') }}">← 🏠 {{ t('back_home') }}</a>
 {% endblock %}

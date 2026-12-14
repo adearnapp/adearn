@@ -9,7 +9,7 @@
   <h2 class="center">{{ t('signup_title') }}</h2>
   <p class="muted center">{{ t('free_signup_note') }}</p>
   {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
-  <form method="post">
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>{{ t('username') }}
       <input type="text" name="username" required minlength="3" maxlength="20" placeholder="username">
     </label>

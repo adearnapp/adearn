@@ -8,7 +8,7 @@
   </div>
   <h2 class="center">{{ t('login_title') }}</h2>
   {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
-  <form method="post">
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>{{ t('username_or_email') }}
       <input type="text" name="username" required placeholder="{{ t('username_or_email') }}">
     </label>

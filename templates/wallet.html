@@ -39,7 +39,7 @@
 <a class="btn btn-grey" href="#payout-form">➤ {{ t('request_payout') }}</a>
 <section class="form-card" id="payout-form">
   <h2>{{ t('request_payout') }}</h2>
-  <form method="post">
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>{{ t('payment_method') }}</label>
     <div class="method-grid">
       {% for group in method_groups %}

@@ -32,10 +32,10 @@
       <td><span class="status-{{ p.status }}">{{ t('status_' + p.status) }}</span></td>
       <td>
         {% if p.status == 'pending' %}
-        <form method="post" action="{{ url_for('admin_payout_action', payout_id=p.id, action='paid') }}" style="display:inline">
+        <form method="post" action="{{ url_for('admin_payout_action', payout_id=p.id, action='paid') }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="btn btn-red btn-small" type="submit">✓ {{ t('mark_paid') }}</button>
         </form>
-        <form method="post" action="{{ url_for('admin_payout_action', payout_id=p.id, action='rejected') }}" style="display:inline">
+        <form method="post" action="{{ url_for('admin_payout_action', payout_id=p.id, action='rejected') }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="btn btn-grey btn-small" type="submit">✗ {{ t('reject') }}</button>
         </form>
         {% else %}
@@ -70,7 +70,10 @@
 
 <section class="form-card">
   <h2>{{ t('change_password') }}</h2>
-  <form method="post" action="{{ url_for('admin_change_password') }}">
+  <form method="post" action="{{ url_for('admin_change_password') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Current password
+      <input type="password" name="current_password" required>
+    </label>
     <label>{{ t('new_password') }}
       <input type="password" name="new_password" required minlength="6">
     </label>
