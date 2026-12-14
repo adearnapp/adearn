@@ -98,8 +98,8 @@ document.getElementById('watch-now-btn').addEventListener('click', function () {
 
 function loadAd(card) {
   var slotEl = card.querySelector('.ad-slot');
-  if (!slotEl || slotEl.dataset.loaded) return;
-  slotEl.dataset.loaded = '1';
+  if (!slotEl) return;
+  slotEl.innerHTML = '';
   var s = document.createElement('script');
   s.src = slotEl.dataset.hilltop;
   s.async = true;
@@ -141,6 +141,9 @@ document.querySelectorAll('.watch-btn').forEach(function (btn) {
       return;
     }
     loadAd(card);
+    claimBtn.disabled = false;
+    claimBtn.style.display = 'none';
+    statusEl.textContent = '';
     var token = data.token;
     var left = data.watch_seconds;
     timerEl.style.display = 'inline-block';
@@ -166,6 +169,7 @@ document.querySelectorAll('.watch-btn').forEach(function (btn) {
       if (left <= 0) {
         clearInterval(activeTimer);
         timerEl.style.display = 'none';
+        claimBtn.disabled = false;
         claimBtn.style.display = 'block';
         statusEl.textContent = T.complete;
       } else {
