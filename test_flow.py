@@ -634,9 +634,10 @@ def main():
     r = client.get("/ads")
     check("ads page carries in-card A-Ads banners, no demo placeholder",
           r.status_code == 200
-          and b"ad.a-ads.com/2465518/?size=300x250" in r.data
-          and b"ad.a-ads.com/2465520/?size=300x250" in r.data
-          and b"ad.a-ads.com/2465521/?size=300x250" in r.data
+          and b'data-aads="2465518"' in r.data
+          and b'data-aads="2465520"' in r.data
+          and b'data-aads="2465521"' in r.data
+          and b"src='//ad.a-ads.com/" not in r.data
           and r.data.count(b"puzzled-society.com") == 3
           and b"bauval.org" not in r.data
           and b"Video Ad (Demo)" not in r.data
