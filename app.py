@@ -9,7 +9,7 @@ INTERNAL NUMBERS (never shown in the UI):
   ADS_FOR_MIN_PAYOUT = 3334      (3334 ads x $0.0015 = $5.001; 3333 ads = $4.9995, short)
   REFERRAL_BONUS     = 10000     ($1.00 bonus per 5 referred signups)
   AD_WATCH_SECONDS   = 10        (each demo ad must be watched 10 seconds)
-  DAILY_AD_LIMIT     = 200       (max 200 ad views per user per day, anti-bot cap)
+  DAILY_AD_LIMIT     = unlimited (owner order 14 Dec 2026: no daily cap)
   PAYOUT RULE (final, 13 Dec 2026): payout needs ALL THREE —
   balance >= $5.00 AND at least 1 video ad watched AND at least 1 referred
   friend who signed up. Inviting friends is NOT compulsory beyond that 1.
@@ -58,7 +58,7 @@ ADS_FOR_MIN_PAYOUT = 3334     # ceil(50000 / 15) — internal only, never displa
 REFERRAL_BONUS_EVERY = 5      # bonus every 5 referred signups
 REFERRAL_BONUS_UNITS = 10000  # $1.00 bonus per 5 signups
 AD_WATCH_SECONDS = 10
-DAILY_AD_LIMIT = 200
+DAILY_AD_LIMIT = 100000  # effectively unlimited (owner order)
 
 RS_PER_USD = 280              # REFERENCE rate only, for Rs. equivalents
                               # shown to the admin (payouts go out in Rs.).
