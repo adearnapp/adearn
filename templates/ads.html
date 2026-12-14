@@ -50,21 +50,10 @@
     <h2>{{ t('watch_ad_btn') }} {{ loop.index }}</h2>
     <div class="ad-body" style="background: {{ ad.color }}22">
       <div class="ad-placeholder">{{ t('ad_label') }}</div>
-      <!-- HilltopAds MultiTag Banner 300x250 — real in-card ad, one zone per card. -->
-      <script>
-      (function(izis){
-      var d = document,
-          s = d.createElement('script'),
-          l = d.currentScript || d.scripts[d.scripts.length - 1];
-      s.settings = izis || {};
-      s.src = "{{ ad.hilltop }}";
-      s.async = true;
-      s.referrerPolicy = 'no-referrer-when-downgrade';
-      l.parentNode.insertBefore(s, l);
-      })({})
-      </script>
-      <!-- A-Ads banner 300x250 — real in-card ad, one unit per card. -->
-      <iframe data-aa='{{ ad.aads }}' src='//ad.a-ads.com/{{ ad.aads }}/?size=300x250' scrolling='no' style='width:300px;height:250px;border:0;padding:0;overflow:hidden' allowtransparency='true'></iframe>
+      <!-- Real ads load ONLY after the Watch button is clicked
+           (Sir, 14 Dec 2026): HilltopAds MultiTag Banner 300x250 +
+           A-Ads banner 300x250, one separate unit of each per card. -->
+      <div class="ad-slot" data-hilltop="{{ ad.hilltop }}" data-aads="{{ ad.aads }}"></div>
     </div>
     <div class="ad-actions">
       <button class="btn watch-btn" data-slot="{{ ad.slot }}">▶ {{ t('watch_ad_btn') }}</button>
@@ -107,6 +96,23 @@ document.getElementById('watch-now-btn').addEventListener('click', function () {
   if (first) first.click();
 });
 
+function loadAd(card) {
+  var slotEl = card.querySelector('.ad-slot');
+  if (!slotEl || slotEl.dataset.loaded) return;
+  slotEl.dataset.loaded = '1';
+  var s = document.createElement('script');
+  s.src = slotEl.dataset.hilltop;
+  s.async = true;
+  s.referrerPolicy = 'no-referrer-when-downgrade';
+  slotEl.appendChild(s);
+  var f = document.createElement('iframe');
+  f.setAttribute('data-aa', slotEl.dataset.aads);
+  f.src = '//ad.a-ads.com/' + slotEl.dataset.aads + '/?size=300x250';
+  f.scrolling = 'no';
+  f.style.cssText = 'width:300px;height:250px;border:0;padding:0;overflow:hidden';
+  f.allowTransparency = true;
+  slotEl.appendChild(f);
+}
 function setWatchEnabled(enabled) {
   document.querySelectorAll('.watch-btn').forEach(function (b) {
     b.disabled = !enabled;
@@ -134,6 +140,7 @@ document.querySelectorAll('.watch-btn').forEach(function (btn) {
       btn.textContent = T.watch;
       return;
     }
+    loadAd(card);
     var token = data.token;
     var left = data.watch_seconds;
     timerEl.style.display = 'inline-block';
