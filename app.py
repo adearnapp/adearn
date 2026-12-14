@@ -9,7 +9,7 @@ INTERNAL NUMBERS (never shown in the UI):
   ADS_FOR_MIN_PAYOUT = 3334      (3334 ads x $0.0015 = $5.001; 3333 ads = $4.9995, short)
   REFERRAL_BONUS     = 10000     ($1.00 bonus per 5 referred signups)
   AD_WATCH_SECONDS   = 10        (each demo ad must be watched 10 seconds)
-  DAILY_AD_LIMIT     = 1000      (max 1000 ad views per user per day, anti-bot cap)
+  DAILY_AD_LIMIT     = 200       (max 200 ad views per user per day, anti-bot cap)
   PAYOUT RULE (final, 13 Dec 2026): payout needs ALL THREE —
   balance >= $5.00 AND at least 1 video ad watched AND at least 1 referred
   friend who signed up. Inviting friends is NOT compulsory beyond that 1.
@@ -58,7 +58,7 @@ ADS_FOR_MIN_PAYOUT = 3334     # ceil(50000 / 15) — internal only, never displa
 REFERRAL_BONUS_EVERY = 5      # bonus every 5 referred signups
 REFERRAL_BONUS_UNITS = 10000  # $1.00 bonus per 5 signups
 AD_WATCH_SECONDS = 10
-DAILY_AD_LIMIT = 1000
+DAILY_AD_LIMIT = 200
 
 RS_PER_USD = 280              # REFERENCE rate only, for Rs. equivalents
                               # shown to the admin (payouts go out in Rs.).
@@ -85,9 +85,37 @@ app = Flask(__name__)
 app.secret_key = SECRET_KEY
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("ADEARN_SECURE_COOKIES", "1") == "1"
 # Behind Railway's HTTPS proxy, so url_for(..., _external=True) builds https://
 # links (og:image, referral links) instead of http://.
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
+
+@app.before_request
+def _csrf_origin_check():
+    """Block cross-origin POSTs (ad creatives run sandboxed with an
+    opaque origin, so their POSTs arrive with Origin: null)."""
+    if request.method == "POST":
+        origin = request.headers.get("Origin")
+        if origin:
+            from urllib.parse import urlparse
+            if urlparse(origin).netloc != request.host:
+                return jsonify({"ok": False, "error": "Forbidden"}), 403
+
+
+@app.after_request
+def _security_headers(resp):
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    resp.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self' 'unsafe-inline' https:; "
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; "
+        "frame-src https:; connect-src 'self'; object-src 'none'; "
+        "base-uri 'self'; form-action 'self'",
+    )
+    return resp
 
 
 # ---------------------------------------------------------------- language
@@ -152,10 +180,8 @@ def normalize_email(email):
 
 
 def client_ip():
-    """Signup IP: first entry of X-Forwarded-For (proxy), else remote addr."""
-    xff = request.headers.get("X-Forwarded-For", "")
-    if xff:
-        return xff.split(",")[0].strip()
+    """Signup IP from ProxyFix-corrected remote_addr (never raw
+    X-Forwarded-For, which a client can spoof)."""
     return request.remote_addr or ""
 
 
@@ -648,10 +674,22 @@ def register():
     )
 
 
+_LOGIN_FAILS = {}
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     error = None
     if request.method == "POST":
+        ident_key = (request.form.get("username") or "").strip().lower()
+        fail_key = (client_ip(), ident_key)
+        now = time.time()
+        fails = [t for t in _LOGIN_FAILS.get(fail_key, []) if now - t < 600]
+        if len(fails) >= 10:
+            return render_template(
+                "login.html", error=translate("err_login"), user=current_user()
+            ), 429
+        _LOGIN_FAILS[fail_key] = fails
         ident = (request.form.get("username") or "").strip()
         password = request.form.get("password") or ""
         db = get_db()
@@ -663,6 +701,7 @@ def login():
         if user and check_password_hash(user["password_hash"], password):
             session["user_id"] = user["id"]
             return redirect(url_for("admin") if user["is_admin"] else url_for("ads"))
+        _LOGIN_FAILS.setdefault(fail_key, []).append(time.time())
         error = translate("err_login")
     return render_template("login.html", error=error, user=current_user())
 
@@ -729,7 +768,7 @@ def language():
     # ?lang=xx sets the language (before_request) and redirects back.
     if request.args.get("lang") in LANGUAGES:
         nxt = request.args.get("next") or url_for("settings")
-        if not nxt.startswith("/"):
+        if not nxt.startswith("/") or nxt.startswith("//") or nxt.startswith("/\\"):
             nxt = url_for("settings")
         return redirect(nxt)
     return render_template("language.html", user=current_user())

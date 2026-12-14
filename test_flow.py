@@ -38,6 +38,7 @@ os.environ["ADEARN_DB"] = "/tmp/test_adearn.db"
 # The app refuses to start without these (no default secrets in the code).
 os.environ["ADEARN_SECRET_KEY"] = "test-secret-key-for-tests-only"
 os.environ["ADEARN_ADMIN_PASS"] = "TestAdminPass123"
+os.environ["ADEARN_SECURE_COOKIES"] = "0"
 ADMIN_PASS = os.environ["ADEARN_ADMIN_PASS"]
 if os.path.exists("/tmp/test_adearn.db"):
     os.remove("/tmp/test_adearn.db")
@@ -939,6 +940,21 @@ def main():
         prev_units = last["balance_units"]
     r = cyc.get("/ads")
     check("ads page still loads after 10 cycles", r.status_code == 200)
+
+    print("== 26. Security hardening ==")
+    r = cyc.post("/ads/start", json={"slot": "demo-1"},
+                 headers={"Origin": "null"})
+    check("cross-origin POST blocked", r.status_code == 403, str(r.status_code))
+    r = cyc.get("/ads")
+    check("security headers present",
+          r.headers.get("X-Content-Type-Options") == "nosniff"
+          and "Content-Security-Policy" in r.headers)
+    check("no internal notes in page source", b"Sir" not in r.data)
+    check("ad frame sandboxed", b"allow-scripts allow-popups" in r.data
+          and b"allow-same-origin" not in r.data)
+    r = cyc.get("/language?lang=en&next=//evil.com", follow_redirects=False)
+    check("language open-redirect blocked",
+          "evil.com" not in r.headers.get("Location", ""))
 
     print(f"\nALL {len(PASS)} CHECKS PASSED ✔")
     return 0
