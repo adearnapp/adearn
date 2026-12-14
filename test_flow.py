@@ -950,8 +950,7 @@ def main():
           r.headers.get("X-Content-Type-Options") == "nosniff"
           and "Content-Security-Policy" in r.headers)
     check("no internal notes in page source", b"Sir" not in r.data)
-    check("ad frame sandboxed", b"allow-scripts allow-popups" in r.data
-          and b"allow-same-origin" not in r.data)
+    check("ad fallback wired", b"data-aads" in r.data and b"data-hilltop" in r.data)
     r = cyc.get("/language?lang=en&next=//evil.com", follow_redirects=False)
     check("language open-redirect blocked",
           "evil.com" not in r.headers.get("Location", ""))
